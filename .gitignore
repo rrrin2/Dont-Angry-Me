@@ -1,0 +1,5 @@
+.godot/
+build/
+*.tmp
+DAM_*.sh
+DontAngryMe_*.sh
