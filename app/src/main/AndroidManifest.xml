@@ -2,9 +2,7 @@
  <uses-permission android:name="android.permission.INTERNET"/>
  <application android:theme="@style/Theme.DontAngryMe" android:label="Don't Angry Me!" android:allowBackup="true">
   <activity android:name=".MainActivity" android:screenOrientation="portrait" android:exported="true">
-   <intent-filter>
-    <action android:name="android.intent.action.MAIN"/><category android:name="android.intent.category.LAUNCHER"/>
-   </intent-filter>
+   
   </activity>
- <activity android:name="com.yeaminkabir.dam.game.GameActivity" android:screenOrientation="portrait" android:exported="false"/></application>
+ <activity android:name="com.yeaminkabir.dam.game.GameActivity" android:screenOrientation="portrait" android:exported="true"><intent-filter><action android:name="android.intent.action.MAIN"/><category android:name="android.intent.category.LAUNCHER"/></intent-filter></activity></application>
 </manifest>
