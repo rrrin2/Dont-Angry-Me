@@ -8,6 +8,7 @@ const POWERS := {
     "balish": {"side": "bou", "name": "Balish Blast", "icon": "icon_pillow", "cd": 2.6, "dmg": 11.0, "type": "proj"},
     "bat": {"side": "bou", "name": "Mosquito Bat Shock", "icon": "icon_bat", "cd": 5.0, "dmg": 13.0, "type": "zap", "stun": 1.2},
     "ragmax": {"side": "bou", "name": "RAG MAX", "icon": "icon_star", "cd": 2.0, "dmg": 28.0, "type": "ult"},
+    "bshield": {"side": "bou", "name": "Balish Shield", "icon": "icon_shield", "cd": 5.5, "dmg": 0.0, "type": "shield", "dur": 2.5},
     "shield": {"side": "jamai", "name": "Balish Shield", "icon": "icon_shield", "cd": 5.5, "dmg": 0.0, "type": "shield", "dur": 2.5},
     "cha": {"side": "jamai", "name": "Cha Break", "icon": "icon_cha", "cd": 8.0, "dmg": 0.0, "type": "heal", "heal": 14.0},
     "flower": {"side": "jamai", "name": "Flower Distraction", "icon": "icon_flowers", "cd": 6.0, "dmg": 6.0, "type": "proj", "stun": 1.4},
@@ -15,8 +16,8 @@ const POWERS := {
     "excuse": {"side": "jamai", "name": "Lame Excuse", "icon": "face_jamai_laugh", "cd": 5.0, "dmg": 7.0, "type": "confuse"},
     "sorry": {"side": "jamai", "name": "ULTIMATE SORRY", "icon": "icon_sorry", "cd": 2.0, "dmg": 24.0, "type": "ult", "heal": 10.0},
 }
-const BOU_POWERS := ["juta", "balish", "jharu", "bat", "ragmax"]
-const JAMAI_POWERS := ["shield", "flower", "dash", "excuse", "cha", "sorry"]
+const BOU_POWERS := ["juta", "jharu", "bshield", "bat"]
+const JAMAI_POWERS := ["flower", "shield", "cha", "sorry"]
 const QUOTES := {
     "juta": ["Juta chinish?!", "Catch, Mr. Late!", "Slipper delivery!"],
     "jharu": ["Jharu tornado!", "Sweeping your excuses away!", "Ghor porishkar!"],
@@ -447,7 +448,7 @@ func _build_controls() -> void:
         _column("jamai", Rect2(20 + cw, top, cw, area_h))
     else:
         var list: Array = BOU_POWERS if my_side == "bou" else JAMAI_POWERS
-        var cols := 2
+        var cols := 4
         var rows := int(ceil(list.size() / float(cols)))
         var bw := (S.x - 30) / 2.0
         var bh := minf(120.0, (area_h - (rows - 1) * 10) / rows)

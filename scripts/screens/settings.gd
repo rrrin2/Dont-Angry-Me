@@ -1,73 +1,17 @@
 extends Control
-# SETTINGS + ABOUT (the credit lives only here).
-
-var S := Vector2.ZERO
-var music_btn: Button
-var sfx_btn: Button
-var vibe_btn: Button
-var reset_btn: Button
-var reset_armed := false
-
-
-func _ready() -> void:
-    S = get_viewport().get_visible_rect().size
-    size = S
-    Game.music("home")
-    Game.add_bg(self, "bg_apartment", S, 0.65)
-    Game.top_bar(self, "SETTINGS", S)
-    music_btn = _toggle_btn(130, _toggle.bind("music"))
-    sfx_btn = _toggle_btn(240, _toggle.bind("sfx"))
-    vibe_btn = _toggle_btn(350, _toggle.bind("vibe"))
-    reset_btn = Game.button("RESET PROGRESS", Color("#7f2a2a"), Vector2(S.x - 80, 80), 24)
-    reset_btn.position = Vector2(40, 470)
-    reset_btn.pressed.connect(_reset)
-    add_child(reset_btn)
-    var p := Game.panel(Rect2(30, 590, S.x - 60, 420))
-    add_child(p)
-    Game.clabel(p, "ABOUT", Rect2(0, 16, S.x - 60, 50), 34, Color("#ffd23f"))
-    Game.clabel(p, "Don't Angry Me!\nDhaka Couple Chaos", Rect2(10, 70, S.x - 80, 90), 30)
-    Game.clabel(p, "An affectionate, chaotic Dhaka couple comedy. Only cartoon slapstick - nobody gets really hurt!", Rect2(20, 165, S.x - 100, 100), 22, Color(1, 0.92, 0.85))
-    Game.clabel(p, "Version 1.0", Rect2(10, 275, S.x - 80, 40), 20, Color(0.8, 0.8, 0.85))
-    Game.clabel(p, "Developed by Yeamin Kabir", Rect2(10, 320, S.x - 80, 50), 26, Color("#ff9ecb"))
-    _refresh()
-
-
-func _toggle_btn(y: float, cb: Callable) -> Button:
-    var b := Game.button("", Color("#34495e"), Vector2(S.x - 80, 90), 28)
-    b.position = Vector2(40, y)
-    b.pressed.connect(cb)
-    add_child(b)
-    return b
-
-
-func _toggle(key: String) -> void:
-    Game.data[key] = not bool(Game.data[key])
-    Game.save()
-    if key == "music":
-        Game.refresh_music()
-    if key == "vibe" and bool(Game.data["vibe"]):
-        Game.vibrate(80)
-    _refresh()
-
-
-func _refresh() -> void:
-    music_btn.text = "MUSIC: " + ("ON" if bool(Game.data["music"]) else "OFF")
-    sfx_btn.text = "SOUND EFFECTS: " + ("ON" if bool(Game.data["sfx"]) else "OFF")
-    vibe_btn.text = "VIBRATION: " + ("ON" if bool(Game.data["vibe"]) else "OFF")
-
-
-func _reset() -> void:
-    if not reset_armed:
-        reset_armed = true
-        reset_btn.text = "TAP AGAIN TO ERASE EVERYTHING"
-        return
-    reset_armed = false
-    Game.reset_progress()
-    reset_btn.text = "RESET PROGRESS"
-    Game.toast("Progress reset. Fresh start!", Color.WHITE)
-    _refresh()
-
-
-func ci_poke() -> void:
-    _toggle("vibe")
-    _toggle("vibe")
+var S:=Vector2.ZERO
+var music_btn:Button; var sfx_btn:Button; var vibe_btn:Button
+func _ready()->void:
+    S=get_viewport().get_visible_rect().size; size=S; Game.music("home"); Game.add_bg(self,"bg_apartment",S,0.72); Game.top_bar(self,"SETTINGS",S)
+    _section("AUDIO & FEEDBACK",Rect2(40,130,570,430))
+    music_btn=_toggle("MUSIC",165,"music","icon_star"); sfx_btn=_toggle("SOUND EFFECTS",270,"sfx","icon_bat"); vibe_btn=_toggle("VIBRATION",375,"vibe","icon_heart")
+    var controls=Game.panel(Rect2(640,130,600,210)); add_child(controls); Game.clabel(controls,"CONTROLS",Rect2(20,12,560,45),28,Color("#ffd45a")); Game.clabel(controls,"Runner: swipe left/right • swipe up = jump • swipe down = slide\nKombat: tap one of 4 large powers\nExcuse Me, Jamai!: choose weapon, then tap Jamai",Rect2(30,60,540,125),21)
+    var about=Game.panel(Rect2(640,360,600,250)); add_child(about); Game.clabel(about,"ABOUT",Rect2(20,12,560,45),28,Color("#ffd45a")); Game.clabel(about,"Don't Angry Me! / Dhaka Couple Chaos\nAffectionate cartoon slapstick. No realistic injury.\nDeveloped by Yeamin Kabir",Rect2(30,65,540,130),22); Game.clabel(about,"Landscape Edition v2",Rect2(30,195,540,35),18,Color("#ff9ecb"))
+    var reset=Game.button("RESET PROGRESS",Color("#7c3038"),Vector2(570,72),22); reset.position=Vector2(40,580); reset.pressed.connect(_reset); add_child(reset)
+func _section(t:String,r:Rect2)->void: var p=Game.panel(r); add_child(p); Game.clabel(p,t,Rect2(0,12,r.size.x,45),28,Color("#ffd45a"))
+func _toggle(t:String,y:float,key:String,icon:String)->Button:
+    var b=Game.button("",Color("#39465e"),Vector2(510,82),24); b.position=Vector2(70,y); b.set_meta("key",key); b.set_meta("title",t); b.add_child(Game.icon_rect(icon,Rect2(12,10,62,62))); b.pressed.connect(_flip.bind(b)); add_child(b); _refresh_btn(b); return b
+func _flip(b:Button)->void: var k:String=b.get_meta("key"); Game.data[k]=not bool(Game.data[k]); Game.save(); if k=="music": Game.refresh_music(); _refresh_btn(b)
+func _refresh_btn(b:Button)->void: var k:String=b.get_meta("key"); b.text="          "+str(b.get_meta("title"))+": "+("ON" if bool(Game.data[k]) else "OFF")
+func _reset()->void: Game.reset_progress(); Game.toast("Progress reset",Color.WHITE)
+func ci_poke()->void: pass
