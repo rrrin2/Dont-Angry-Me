@@ -12,7 +12,13 @@ jobs:
         with: { distribution: temurin, java-version: '17' }
       - uses: gradle/actions/setup-gradle@v4
         with: { gradle-version: '8.9' }
-      - run: gradle :app:assembleDebug --stacktrace
+      - name: Build APK
+        run: |
+          set -o pipefail
+          gradle :app:assembleDebug 2>&1 | tee build.log
+      - name: SHOW ERRORS
+        if: failure()
+        run: grep -E "^e: " build.log || tail -n 40 build.log
       - uses: actions/upload-artifact@v4
         with:
           name: DontAngryMe-v5-debug-apk
