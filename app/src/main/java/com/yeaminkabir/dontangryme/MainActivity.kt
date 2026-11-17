@@ -61,7 +61,7 @@ class MainActivity: Activity() {
     private fun runner()=shell("ESCAPE FROM BOU") { b->
         val v=RunnerView();b.addView(v,LinearLayout.LayoutParams(-1,760));b.addView(text("Tap left/right side to dodge rickshaws, tea stalls and potholes. Collect Taka.",14,Color.LTGRAY,false));b.addView(button("RESET RUN",65){v.reset()})
     }
-    inner class RunnerView:View(this){var x=.5f;var score=0;var obstacle=.25f;val p=Paint(1);init{setBackgroundColor(Color.rgb(28,42,58))}
+    inner class RunnerView:View(this@MainActivity){var x=.5f;var score=0;var obstacle=.25f;val p=Paint(1);init{setBackgroundColor(Color.rgb(28,42,58))}
         override fun onDraw(c:Canvas){super.onDraw(c);val w=width.toFloat();p.color=Color.DKGRAY;c.drawRect(w*.15f,0f,w*.85f,height.toFloat(),p);p.color=Color.WHITE;for(i in 0..10)c.drawRect(w*.495f,i*100f,w*.505f,i*100f+50,p);p.textAlign=Paint.Align.CENTER;p.textSize=48f;c.drawText("🏃",w*x,height*.80f,p);c.drawText("🛺",w*obstacle,height*.45f,p);p.textSize=30f;c.drawText("৳ $score",w*.5f,45f,p)}
         override fun onTouchEvent(e:android.view.MotionEvent):Boolean{if(e.action==1){x=if(e.x<width/2) max(.25f,x-.22f) else min(.75f,x+.22f);score+=10;profile.taka+=2;obstacle=listOf(.27f,.5f,.73f).random();invalidate()};return true};fun reset(){x=.5f;score=0;invalidate()}}
     private fun kombat()=shell("COUPLE KOMBAT") { b->
