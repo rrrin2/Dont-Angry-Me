@@ -1,0 +1,3 @@
+package com.yeaminkabir.dam.game.scene
+import android.content.Context;import android.graphics.*;import android.view.*;import com.yeaminkabir.dam.game.core.GameView
+class ComingSoonView(ctx:Context,val id:Int,val exit:()->Unit):GameView(ctx){override fun update(dt:Float){};override fun render(c:Canvas){bg(c);text(c,listOf("","","","ESCAPE FROM BOU","COUPLE CHAOS","ARCADE","COUPLE KOMBAT")[id],W/2,100f,42f);text(c,"Reserved for Step 3/4 gameplay implementation",W/2,H/2,24f);button(c,"BACK",W/2-100,H/2+80,200f,90f,Color.rgb(7,30,37))};override fun onTouchEvent(e:MotionEvent):Boolean{if(e.action==0)exit();return true}}
