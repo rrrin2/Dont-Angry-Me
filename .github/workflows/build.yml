@@ -1,4 +1,4 @@
-name: Build Don't Angry Me APK
+name: Build Don’t Angry Me APK
 on:
   workflow_dispatch:
   push:
@@ -15,9 +15,8 @@ jobs:
       - uses: gradle/actions/setup-gradle@v4
         with:
           gradle-version: '8.9'
-      - name: Clean and build APK
-        run: gradle clean :app:assembleDebug --stacktrace
+      - run: gradle :app:assembleDebug --stacktrace
       - uses: actions/upload-artifact@v4
         with:
-          name: Dont-Angry-Me-Mobile-Fixed-APK
+          name: DontAngryMe-debug-apk
           path: app/build/outputs/apk/debug/app-debug.apk
