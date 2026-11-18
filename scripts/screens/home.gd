@@ -1,67 +1,136 @@
 extends Control
+# Landscape home: couple on the left, mode cards on the right, icon dock at the bottom.
+
 var S := Vector2.ZERO
+var bou: Node2D
+var jam: Node2D
+
 
 func _ready() -> void:
     S = get_viewport().get_visible_rect().size
     size = S
+    Game.check_daily()
     Game.music("home")
-    _background("bg_apartment")
-    _top_icons()
+    Game.add_bg(self, "landscape_apartment", S, 0.15)
+    var shade := ColorRect.new()
+    shade.color = Color(0.05, 0.02, 0.09, 0.55)
+    shade.position = Vector2(S.x * 0.355, 70)
+    shade.size = Vector2(S.x * 0.645, S.y - 70)
+    shade.mouse_filter = Control.MOUSE_FILTER_IGNORE
+    add_child(shade)
+    Game.top_bar(self, "", S, false)
+    var chip := Game.button("", Color("#5b3590"), Vector2(300, 58), 22)
+    chip.position = Vector2(12, 6)
+    chip.add_child(Game.icon_rect("ui_profile", Rect2(4, 2, 54, 54)))
+    Game.llabel(chip, str(Game.data["name"]), Rect2(64, 0, 226, 58), 22, Color.WHITE, 6)
+    chip.pressed.connect(Game.goto.bind("wardrobe"))
+    add_child(chip)
 
-    var left := Game.panel(Rect2(24, 104, 820, 592), Color(0.055,0.025,0.09,0.70), 28)
-    add_child(left)
-    Game.clabel(left,"DON'T ANGRY ME!",Rect2(24,12,770,58),42,Color("#ff5577"),10)
-    Game.clabel(left,"DHAKA COUPLE CHAOS",Rect2(24,65,770,28),18,Color("#ffd45a"),5)
+    # ---- couple + mood (left)
+    var hero_w := S.x * 0.355
+    var title := Game.clabel(self, "DON'T ANGRY ME!", Rect2(0, 78, hero_w, 60), 40, Game.C_PINK, 12)
+    title.pivot_offset = title.size * 0.5
+    var wob := title.create_tween().set_loops()
+    wob.tween_property(title, "scale", Vector2(1.04, 1.04), 0.8).set_trans(Tween.TRANS_SINE)
+    wob.tween_property(title, "scale", Vector2.ONE, 0.8).set_trans(Tween.TRANS_SINE)
+    var mp := Game.panel(Rect2(20, 142, hero_w - 40, 104), Color(0.08, 0.03, 0.12, 0.82), 20)
+    add_child(mp)
+    Game.clabel(mp, Game.mood_text(), Rect2(8, 4, mp.size.x - 16, 30), 20, Game.C_GOLD, 5)
+    Game.llabel(mp, "RAG", Rect2(14, 38, 70, 26), 16, Color.WHITE, 4)
+    Game.bar(mp, Rect2(80, 42, mp.size.x - 96, 18), Color("#e74c3c"), float(Game.data["rag"]))
+    Game.llabel(mp, "SUSPICION", Rect2(14, 68, 90, 26), 14, Color.WHITE, 4)
+    Game.bar(mp, Rect2(108, 72, mp.size.x - 124, 18), Color("#9b59b6"), float(Game.data["suspicion"]))
+    var ch: float = minf(S.y - 280.0, 440.0)
+    bou = Game.make_char("bou", "idle", ch)
+    bou.position = Vector2(hero_w * 0.3, S.y - 14)
+    add_child(bou)
+    Game.idle_bob(bou)
+    jam = Game.make_char("jamai", "idle", ch * 0.97)
+    jam.position = Vector2(hero_w * 0.74, S.y - 14)
+    Game.set_flip(jam, true)
+    add_child(jam)
+    Game.idle_bob(jam, 0.025, 0.7)
 
-    var entries := [
-        ["jamai","JAMAI EDITION","Choose • react • survive","icon_sorry","#2477b3"],
-        ["escape","ESCAPE FROM BOU","Run • jump • slide","icon_jharu","#d47727"],
-        ["excuse","EXCUSE ME, JAMAI!","Weapons • tap • combos","icon_slipper","#bf3864"],
-        ["arcade","ARCADE","Hit-a-Jamai • Flappy • Cha","icon_star","#a97918"],
-        ["kombat","COUPLE KOMBAT","4 powers • CPU • multiplayer","icon_bat","#a42538"],
-        ["apartment","OUR APARTMENT","Quiet moments • rewards","icon_heart","#714594"],
+    # ---- mode cards (right)
+    var x0 := hero_w + 18.0
+    var area_w := S.x - x0 - 18.0
+    var gap := 14.0
+    var cw := (area_w - gap) / 2.0
+    var chh := 132.0
+    var modes := [
+        ["jamai", "JAMAI EDITION", "Survive Bou's questions", "hit_j1", "#2878b8"],
+        ["escape", "ESCAPE FROM BOU", "Run, jump, slide through Dhaka", "jr_run", "#d9762a"],
+        ["excuse", "EXCUSE ME, JAMAI!", "Pick a weapon. Tap Jamai!", "pw_juta", "#c23866"],
+        ["arcade", "ARCADE", "Hit-a-Jamai, Flappy, Cha", "fl_flap", "#a97a14"],
+        ["kombat", "COUPLE KOMBAT", "CPU, 2 players or room code", "pw_bat", "#a7202f"],
+        ["apartment", "OUR APARTMENT", "Funny quiet moments", "ui_home", "#6c3fa0"],
     ]
-    var card_w := 374.0
-    var card_h := 142.0
-    for i in range(entries.size()):
-        var e: Array = entries[i]
-        var b := Game.tile(str(e[1]),str(e[2]),str(e[3]),Color(str(e[4])),Vector2(card_w,card_h))
-        b.position = Vector2(24 + (i % 2) * 390, 112 + int(i / 2) * 154)
-        b.pressed.connect(Game.goto.bind(str(e[0])))
-        left.add_child(b)
+    for i in range(modes.size()):
+        var m: Array = modes[i]
+        var b := Game.tile(str(m[1]), str(m[2]), str(m[3]), Color(str(m[4])), Vector2(cw, chh))
+        b.position = Vector2(x0 + (i % 2) * (cw + gap), 86 + int(i / 2) * (chh + gap))
+        b.pressed.connect(Game.goto.bind(str(m[0])))
+        add_child(b)
+        _pop_in(b, i * 0.05)
 
-    var hero := Game.panel(Rect2(866,104,390,592),Color(0.055,0.025,0.09,0.46),28)
-    add_child(hero)
-    var bou := Game.make_char("bou","idle",300)
-    bou.position=Vector2(130,495); hero.add_child(bou); Game.idle_bob(bou)
-    var jam := Game.make_char("jamai","idle",285)
-    jam.position=Vector2(275,500); hero.add_child(jam); Game.idle_bob(jam,0.03,0.7)
-    Game.clabel(hero,Game.mood_text(),Rect2(20,18,350,35),20,Color("#ffd45a"),5)
-    Game.clabel(hero,"RAG",Rect2(20,60,80,25),15,Color.WHITE,4)
-    Game.bar(hero,Rect2(90,65,270,18),Color("#e74c3c"),float(Game.data["rag"]))
-    Game.clabel(hero,"SUS",Rect2(20,92,80,25),15,Color.WHITE,4)
-    Game.bar(hero,Rect2(90,97,270,18),Color("#9b59b6"),float(Game.data["suspicion"]))
+    # ---- icon dock
+    var dock_y := 86 + 3 * (chh + gap) + 6
+    var dock := Game.panel(Rect2(x0, dock_y, area_w, S.y - dock_y - 14), Color(0.08, 0.03, 0.12, 0.78), 22)
+    add_child(dock)
+    var icons := [["ui_wardrobe", "WARDROBE", "wardrobe"], ["ui_chest", "DAILY", "daily"], ["ui_trophy", "AWARDS", "awards"], ["ui_gear", "SETTINGS", "settings"]]
+    var isz := minf(dock.size.y - 16, 110.0)
+    var step := area_w / icons.size()
+    for i in range(icons.size()):
+        var it: Array = icons[i]
+        var ib := Game.icon_button(str(it[0]), Vector2(isz - 10, isz), str(it[1]))
+        ib.position = Vector2(x0 + step * (i + 0.5) - (isz - 10) * 0.5, dock_y + 6)
+        var act: String = it[2]
+        if act == "daily":
+            ib.pressed.connect(_daily)
+            if Game.chest_ready():
+                _pulse(ib)
+        elif act == "awards":
+            ib.pressed.connect(_awards)
+        else:
+            ib.pressed.connect(Game.goto.bind(act))
+        add_child(ib)
 
-func _background(name:String) -> void:
-    var r:=TextureRect.new()
-    r.texture=load("res://assets_landscape/"+name+".jpg")
-    r.expand_mode=TextureRect.EXPAND_IGNORE_SIZE
-    r.stretch_mode=TextureRect.STRETCH_KEEP_ASPECT_COVERED
-    r.size=S
-    r.mouse_filter=Control.MOUSE_FILTER_IGNORE
-    add_child(r)
 
-func _top_icons() -> void:
-    var bar:=ColorRect.new();bar.color=Color(0.04,0.02,0.08,.88);bar.size=Vector2(S.x,88);add_child(bar)
-    Game.clabel(self,"৳%d   ★%d   ♥%d"%[int(Game.data["taka"]),int(Game.data["stars"]),int(Game.data["hearts"])],Rect2(24,16,400,55),25,Color("#ffd45a"),6)
-    _nav("PROFILE","profile","face_jamai_love",910)
-    _nav("DAILY","daily","icon_coin",1030)
-    _nav("SETTINGS","settings","icon_star",1150)
+func _pop_in(c: Control, delay: float) -> void:
+    c.scale = Vector2(0.6, 0.6)
+    c.modulate.a = 0.0
+    var tw := c.create_tween().set_parallel(true)
+    tw.tween_property(c, "scale", Vector2.ONE, 0.3).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT).set_delay(delay)
+    tw.tween_property(c, "modulate:a", 1.0, 0.2).set_delay(delay)
 
-func _nav(t:String,target:String,icon:String,x:float) -> void:
-    var b:=Game.button("",Color(0.20,0.12,0.30,.98),Vector2(100,68),15)
-    b.position=Vector2(x,10);b.add_child(Game.icon_rect(icon,Rect2(8,10,42,42)));Game.clabel(b,t,Rect2(48,7,48,54),12,Color.WHITE,3)
-    if target=="daily": b.pressed.connect(Game.open_daily.bind(self,S))
-    else: b.pressed.connect(Game.goto.bind(target))
-    add_child(b)
-func ci_poke()->void: pass
+
+func _pulse(c: Control) -> void:
+    var tw := c.create_tween().set_loops()
+    tw.tween_property(c, "scale", Vector2(1.1, 1.1), 0.5).set_trans(Tween.TRANS_SINE)
+    tw.tween_property(c, "scale", Vector2.ONE, 0.5).set_trans(Tween.TRANS_SINE)
+
+
+func _daily() -> void:
+    Game.open_daily(self, S)
+
+
+func _awards() -> void:
+    Game.open_achievements(self, S)
+
+
+func _gui_input(event) -> void:
+    if event is InputEventMouseButton and event.pressed:
+        var p: Vector2 = event.position
+        if p.distance_to(Game.char_center(bou)) < 110:
+            Game.sfx("boing", 1.2)
+            Game.pose_then(bou, "talk", 1.2)
+            Game.bubble(self, str(Game.BOU_BAD.pick_random()), Game.char_head(bou) + Vector2(40, -40), Color("#ffe3ec"), 1.6, 230)
+        elif p.distance_to(Game.char_center(jam)) < 110:
+            Game.sfx("boing", 0.8)
+            Game.pose_then(jam, "talk", 1.2)
+            Game.bubble(self, str(Game.JAMAI_LINES.pick_random()), Game.char_head(jam) + Vector2(0, -40), Color("#e3f2ff"), 1.6, 230)
+
+
+func ci_poke() -> void:
+    _daily()
+    _awards()

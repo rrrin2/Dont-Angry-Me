@@ -1,53 +1,57 @@
 extends Node
-# Global game system (autoload "Game"): save data, rewards, audio, art, UI helpers.
+# Global game system (autoload "Game"): save data, rewards, audio, art, characters, UI kit.
 
 signal currency_changed
 
-const SAVE_PATH := "user://dam_save.json"
+const SAVE_PATH := "user://dam_save_v4.json"
+const POSES := ["idle", "talk", "run", "jump", "slide", "attack", "block", "hit", "win"]
 
-const BOU_OUTFITS := [
-    {"name": "Classic Pink", "shift": 0.0, "price": 0},
-    {"name": "Royal Purple", "shift": -0.13, "price": 300},
-    {"name": "Lal Benarosi", "shift": 0.08, "price": 500},
-    {"name": "Mango Yellow", "shift": 0.2, "price": 800},
-    {"name": "Teal Jamdani", "shift": 0.55, "price": 1200},
-]
-const JAMAI_OUTFITS := [
-    {"name": "Sky Blue", "shift": 0.0, "price": 0},
-    {"name": "Fresh Green", "shift": -0.25, "price": 300},
-    {"name": "Purple Punjabi", "shift": 0.15, "price": 500},
-    {"name": "Rose Pink", "shift": 0.38, "price": 800},
-    {"name": "Khaki Classic", "shift": 0.5, "price": 1200},
-]
+const OUTFITS := {
+    "bou": [
+        {"name": "Pink Salwar Kameez", "price": 0},
+        {"name": "Jamdani Saree", "price": 450},
+        {"name": "Home Kurti", "price": 300},
+        {"name": "Eid Anarkali", "price": 900},
+        {"name": "Dhaka Outing", "price": 600},
+    ],
+    "jamai": [
+        {"name": "Shirt + Lungi", "price": 0},
+        {"name": "Navy Punjabi", "price": 450},
+        {"name": "Casual Look", "price": 300},
+        {"name": "Office Look", "price": 600},
+        {"name": "Eid Punjabi", "price": 900},
+    ],
+}
 
 const ACHIEVEMENTS := {
-    "first_bonk": ["First Bonk", "Land your first hit in Bou Edition"],
-    "combo_20": ["Combo Queen", "Reach a 20 combo in Bou Edition"],
-    "story_done": ["Story Complete", "Clear all 5 Bou Edition chapters"],
-    "survivor": ["Survivor", "Survive a Jamai Edition interrogation"],
+    "first_bonk": ["First Bonk", "Land your first hit in Excuse Me, Jamai!"],
+    "combo_20": ["Combo Queen", "Reach a 20 combo in Excuse Me, Jamai!"],
+    "story_done": ["Story Complete", "Clear all 5 chapters of Excuse Me, Jamai!"],
+    "survivor": ["Survivor", "Survive a Jamai Edition conversation"],
     "runner_1000": ["Dhaka Sprinter", "Run 1000 m in Escape From Bou"],
     "runner_3000": ["Marathon Jamai", "Run 3000 m in Escape From Bou"],
-    "excuse_15": ["Excuse Artist", "Get a 15 streak in Excuse Me, Jamai!"],
-    "coop_all": ["Team Dhaka", "Clear all 3 Couple Chaos challenges"],
-    "arcade_master": ["Arcade Master", "Set a best score in all 4 arcade games"],
+    "flappy_reach": ["Love Flight", "Reach Bou in Flappy Jamai"],
+    "hit_master": ["Whack Master", "Score 40 in Hit-a-Jamai"],
+    "cha_master": ["Cha Champion", "Score 30 in Cha Catcher"],
     "kombat_win": ["Kombat Champion", "Win a Couple Kombat match"],
     "kombat_5": ["Undisputed", "Win 5 Couple Kombat matches"],
+    "online_win": ["Room Boss", "Win a 2-phone room match"],
     "rich": ["Taka Raja", "Hold 5000 Taka at once"],
     "wardrobe": ["Fashion Couple", "Buy a new outfit"],
     "quiet": ["Peace Treaty", "Share a quiet moment in the apartment"],
 }
 
 const DAILY_TASKS := {
-    "bou40": "Score 40+ in Bou Edition",
+    "excuse40": "Score 40+ in Excuse Me, Jamai!",
     "run800": "Run 800 m in Escape From Bou",
     "kombat": "Win a Couple Kombat match",
     "survive": "Survive Jamai Edition",
-    "excuse10": "Reach a 10 streak in Excuse Me, Jamai!",
-    "coop": "Clear any Couple Chaos challenge",
-    "arcade": "Score 20+ in any Arcade game",
+    "flappy": "Reach Bou in Flappy Jamai",
+    "hit25": "Score 25+ in Hit-a-Jamai",
+    "cha20": "Score 20+ in Cha Catcher",
 }
 
-# Shared question bank: [question, excuse, defend, sorry, funny]
+# [question, excuse, defend, sorry, funny]
 const QUESTIONS := [
     ["Wet towel on the bed AGAIN?", "The fan blew it there!", "It was drying, I swear", "Sorry, hanging it now", "The bed was thirsty"],
     ["Why didn't you pick up my call?", "Phone went silent by itself", "I was in a meeting!", "Sorry, I'll always pick up", "Dhaka network is shy"],
@@ -64,11 +68,18 @@ const QUESTIONS := [
     ["Why is the AC on 16 degrees?", "Room felt like June in Old Dhaka", "I'll pay the bill!", "Sorry, 24 from now on", "I'm training to be a penguin"],
     ["Forgot the bazaar list AGAIN?", "The list ran away", "I remembered 3 items!", "Sorry, going again now", "I memorised it in my heart"],
     ["Who used my face cream?", "The mirror did it", "My skin was crying", "Sorry, I'll buy you a new one", "I wanted to glow like you"],
+    ["Why is my phone on 2 percent?", "It was playing Ludo alone", "I charged it... emotionally", "Sorry, power bank is yours", "Battery went on hartal"],
+    ["You said 10 minutes. It's been 2 HOURS!", "Dhaka minutes are longer", "Google Maps lied to me!", "Sorry, I'll set an alarm", "Time is just a feeling"],
+    ["Why did your friend call at midnight?", "Wrong number, obviously", "He needed cricket advice", "Sorry, phone off at night", "He misses my voice"],
 ]
 
 const BOU_GOOD := ["Hmm... thik ache.", "Okay, ebar maaf.", "Hahaha, pagol!", "Accha, cha banao.", "Fine. Just this once."]
 const BOU_BAD := ["Ki?! Abar mittha?", "Juta chinish?!", "Ajke tor khobor ache!", "Eta ki excuse holo?!", "Don't angry me!"]
 const JAMAI_LINES := ["Ami nirdosh!", "Sorry sorry sorry!", "Cha khabe? Ami banai!", "It was the traffic!", "Ektu shuno na...", "Ami kichu korini!"]
+
+const C_GOLD := Color("#ffd23f")
+const C_PINK := Color("#ff4d6d")
+const C_PANEL := Color(0.09, 0.04, 0.13, 0.9)
 
 var data := {}
 var main_node = null
@@ -78,7 +89,6 @@ var sfx_idx := 0
 var current_music := ""
 var overlay: CanvasLayer
 var toast_layer: Control
-var outfit_shader: Shader
 var hud_labels := []
 var tex_cache := {}
 var session_flags := {}
@@ -88,9 +98,8 @@ func _ready() -> void:
     randomize()
     process_mode = Node.PROCESS_MODE_ALWAYS
     load_save()
-    outfit_shader = load("res://shaders/outfit.gdshader")
     music_player = AudioStreamPlayer.new()
-    music_player.volume_db = -7.0
+    music_player.volume_db = -8.0
     add_child(music_player)
     music_player.finished.connect(_on_music_finished)
     for i in range(8):
@@ -107,19 +116,19 @@ func _ready() -> void:
     check_daily()
 
 
-# ---------------------------------------------------------------- save data
+# ================================================================ SAVE DATA
 func default_data() -> Dictionary:
     return {
         "name": "Jamai No.1",
-        "taka": 500, "stars": 0, "hearts": 5,
+        "taka": 600, "stars": 0, "hearts": 5,
         "rag": 30, "suspicion": 20,
         "bou_outfit": 0, "jamai_outfit": 0,
         "owned_bou": [0], "owned_jamai": [0],
         "music": true, "sfx": true, "vibe": true,
         "best": {}, "story": 1, "ach": [],
-        "daily_date": "", "daily_task": "bou40", "daily_done": false,
+        "daily_date": "", "daily_task": "excuse40", "daily_done": false,
         "chest_date": "", "plant_date": "",
-        "kombat_wins": 0, "coop_clear": [],
+        "kombat_wins": 0,
     }
 
 
@@ -135,14 +144,14 @@ func load_save() -> void:
                     data[k] = parsed[k]
     for k in ["taka", "stars", "hearts", "rag", "suspicion", "bou_outfit", "jamai_outfit", "story", "kombat_wins"]:
         data[k] = int(data[k])
+    data["bou_outfit"] = clampi(int(data["bou_outfit"]), 0, 4)
+    data["jamai_outfit"] = clampi(int(data["jamai_outfit"]), 0, 4)
     data["owned_bou"] = _int_array(data["owned_bou"])
     data["owned_jamai"] = _int_array(data["owned_jamai"])
     if not (data["best"] is Dictionary):
         data["best"] = {}
     if not (data["ach"] is Array):
         data["ach"] = []
-    if not (data["coop_clear"] is Array):
-        data["coop_clear"] = []
 
 
 func _int_array(a) -> Array:
@@ -150,7 +159,7 @@ func _int_array(a) -> Array:
     if a is Array:
         for v in a:
             out.append(int(v))
-    if out.is_empty():
+    if not out.has(0):
         out.append(0)
     return out
 
@@ -167,6 +176,7 @@ func reset_progress() -> void:
     save()
     check_daily()
     currency_changed.emit()
+    _refresh_hud()
 
 
 func get_best(key: String) -> int:
@@ -181,11 +191,11 @@ func set_best(key: String, value: int) -> bool:
     return false
 
 
-# ---------------------------------------------------------------- rewards
+# ================================================================ REWARDS
 func add_rewards(taka: int, stars: int = 0, hearts: int = 0) -> void:
-    data["taka"] = max(0, int(data["taka"]) + taka)
-    data["stars"] = max(0, int(data["stars"]) + stars)
-    data["hearts"] = max(0, int(data["hearts"]) + hearts)
+    data["taka"] = maxi(0, int(data["taka"]) + taka)
+    data["stars"] = maxi(0, int(data["stars"]) + stars)
+    data["hearts"] = maxi(0, int(data["hearts"]) + hearts)
     if int(data["taka"]) >= 5000:
         unlock("rich")
     save()
@@ -216,7 +226,7 @@ func unlock(id: String) -> void:
         return
     data["ach"].append(id)
     save()
-    toast("ACHIEVEMENT: " + ACHIEVEMENTS[id][0], Color("#ffd23f"))
+    toast("ACHIEVEMENT: " + str(ACHIEVEMENTS[id][0]), C_GOLD)
     sfx("win")
 
 
@@ -225,7 +235,7 @@ func check_daily() -> void:
     if str(data["daily_date"]) != today:
         data["daily_date"] = today
         var keys := DAILY_TASKS.keys()
-        data["daily_task"] = keys[abs(today.hash()) % keys.size()]
+        data["daily_task"] = keys[absi(today.hash()) % keys.size()]
         data["daily_done"] = false
         save()
 
@@ -236,14 +246,13 @@ func chest_ready() -> bool:
 
 func open_chest() -> Array:
     data["chest_date"] = Time.get_date_string_from_system()
-    var taka := randi_range(120, 260)
+    var taka := randi_range(150, 300)
     var stars := randi_range(1, 3)
     var hearts := randi_range(1, 2)
     add_rewards(taka, stars, hearts)
     return [taka, stars, hearts]
 
 
-# Modes report results here, for daily challenges.
 func report(event: String, value: int = 1) -> void:
     check_daily()
     if bool(data["daily_done"]):
@@ -251,33 +260,42 @@ func report(event: String, value: int = 1) -> void:
     var task := str(data["daily_task"])
     var done := false
     match task:
-        "bou40":
-            done = event == "bou_score" and value >= 40
+        "excuse40":
+            done = event == "excuse" and value >= 40
         "run800":
             done = event == "run" and value >= 800
         "kombat":
             done = event == "kombat_win"
         "survive":
             done = event == "survive"
-        "excuse10":
-            done = event == "excuse_streak" and value >= 10
-        "coop":
-            done = event == "coop"
-        "arcade":
-            done = event == "arcade" and value >= 20
+        "flappy":
+            done = event == "flappy_reach"
+        "hit25":
+            done = event == "hit" and value >= 25
+        "cha20":
+            done = event == "cha" and value >= 20
     if done:
         data["daily_done"] = true
         add_rewards(250, 2, 1)
-        toast("DAILY CHAOS COMPLETE! +250 Tk", Color("#7dff8a"))
+        toast("DAILY CHAOS COMPLETE!  +250 Taka", Color("#7dff8a"))
 
 
-# ---------------------------------------------------------------- navigation
+# ================================================================ NAVIGATION
 func goto(screen: String) -> void:
     if main_node:
         main_node.goto(screen)
 
 
-# ---------------------------------------------------------------- audio
+func _on_back_pressed(from: Node) -> void:
+    var n: Node = from
+    while n != null and not n.has_method("on_back"):
+        n = n.get_parent()
+    if n != null and bool(n.call("on_back")):
+        return
+    goto("home")
+
+
+# ================================================================ AUDIO
 func music(name: String) -> void:
     if current_music == name and music_player.playing:
         return
@@ -324,7 +342,7 @@ func vibrate(ms: int = 30) -> void:
         Input.vibrate_handheld(ms)
 
 
-# ---------------------------------------------------------------- art
+# ================================================================ ART
 func tex(name: String) -> Texture2D:
     if tex_cache.has(name):
         return tex_cache[name]
@@ -338,28 +356,32 @@ func tex(name: String) -> Texture2D:
     return t
 
 
-func cover_rect(tex_size: Vector2, area: Vector2) -> Rect2:
-    var sc: float = max(area.x / tex_size.x, area.y / tex_size.y)
+func cover_rect(tex_size: Vector2, area: Vector2, focus: Vector2 = Vector2(0.5, 0.5)) -> Rect2:
+    var sc: float = maxf(area.x / tex_size.x, area.y / tex_size.y)
     var sz := tex_size * sc
-    return Rect2((area - sz) * 0.5, sz)
+    return Rect2((area - sz) * focus, sz)
 
 
-func cover_point(bg_name: String, area: Vector2, uv: Vector2) -> Vector2:
+func bg_point(bg_name: String, area: Vector2, uv: Vector2, focus: Vector2 = Vector2(0.5, 0.5)) -> Vector2:
     var t := tex(bg_name)
-    var ts := Vector2(1024, 1536)
+    var ts := Vector2(1600, 1067)
     if t:
         ts = t.get_size()
-    var r := cover_rect(ts, area)
+    var r := cover_rect(ts, area, focus)
     return r.position + uv * r.size
 
 
-func add_bg(parent: Node, name: String, area: Vector2, dim: float = 0.0) -> TextureRect:
+func add_bg(parent: Node, name: String, area: Vector2, dim: float = 0.0, focus: Vector2 = Vector2(0.5, 0.5)) -> TextureRect:
     var r := TextureRect.new()
     r.texture = tex(name)
     r.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
-    r.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_COVERED
-    r.position = Vector2.ZERO
-    r.size = area
+    r.stretch_mode = TextureRect.STRETCH_SCALE
+    var ts := Vector2(1600, 1067)
+    if r.texture:
+        ts = r.texture.get_size()
+    var rect := cover_rect(ts, area, focus)
+    r.position = rect.position
+    r.size = rect.size
     r.mouse_filter = Control.MOUSE_FILTER_IGNORE
     parent.add_child(r)
     if dim > 0.0:
@@ -371,15 +393,35 @@ func add_bg(parent: Node, name: String, area: Vector2, dim: float = 0.0) -> Text
     return r
 
 
+func outfit_index(who: String) -> int:
+    return int(data[who + "_outfit"])
+
+
+func outfit_name(who: String, i: int) -> String:
+    var list: Array = OUTFITS[who]
+    return str(list[clampi(i, 0, list.size() - 1)]["name"])
+
+
+func char_tex(who: String, outfit: int, pose: String) -> Texture2D:
+    var t := tex("%s_o%d_%s" % [who, outfit + 1, pose])
+    if t == null:
+        t = tex("%s_o%d_idle" % [who, outfit + 1])
+    if t == null:
+        t = tex("%s_o1_idle" % who)
+    return t
+
+
 # Character = Node2D holder (feet at its position) with a Sprite2D child "S".
-func make_char(who: String, pose: String, height: float) -> Node2D:
+# All art faces RIGHT. Use set_flip(holder, true) to face left.
+func make_char(who: String, pose: String, height: float, outfit: int = -1) -> Node2D:
     var holder := Node2D.new()
     holder.set_meta("who", who)
     holder.set_meta("h", height)
+    holder.set_meta("outfit", outfit_index(who) if outfit < 0 else outfit)
+    holder.set_meta("tok", 0)
     var s := Sprite2D.new()
     s.name = "S"
     holder.add_child(s)
-    apply_outfit(holder)
     set_pose(holder, pose)
     return holder
 
@@ -389,8 +431,9 @@ func set_pose(holder: Node2D, pose: String) -> void:
         return
     var s: Sprite2D = holder.get_node("S")
     var who: String = holder.get_meta("who")
-    var t := tex(who + "_" + pose)
-    var base := tex(who + "_idle")
+    var o: int = holder.get_meta("outfit")
+    var t := char_tex(who, o, pose)
+    var base := char_tex(who, o, "idle")
     if t == null or base == null:
         return
     s.texture = t
@@ -400,52 +443,51 @@ func set_pose(holder: Node2D, pose: String) -> void:
     holder.set_meta("pose", pose)
 
 
+func set_outfit(holder: Node2D, outfit: int) -> void:
+    if not is_instance_valid(holder):
+        return
+    holder.set_meta("outfit", outfit)
+    var pose: String = str(holder.get_meta("pose", "idle"))
+    set_pose(holder, pose)
+
+
+func pose_then(holder: Node2D, pose: String, dur: float, back: String = "idle") -> void:
+    if not is_instance_valid(holder):
+        return
+    set_pose(holder, pose)
+    var token: int = int(holder.get_meta("tok", 0)) + 1
+    holder.set_meta("tok", token)
+    var tw := holder.create_tween()
+    tw.tween_interval(dur)
+    tw.tween_callback(_pose_back.bind(holder, token, back))
+
+
+func _pose_back(holder: Node2D, token: int, back: String) -> void:
+    if is_instance_valid(holder) and int(holder.get_meta("tok", 0)) == token:
+        set_pose(holder, back)
+
+
 func set_flip(holder: Node2D, flip: bool) -> void:
     var s: Sprite2D = holder.get_node("S")
     s.flip_h = flip
-
-
-func apply_outfit(holder: Node2D, override_index: int = -1) -> void:
-    var s: Sprite2D = holder.get_node("S")
-    var who: String = holder.get_meta("who")
-    var shift := 0.0
-    var center := 0.92
-    var width := 0.075
-    var min_sat := 0.42
-    if who == "bou":
-        var i := int(data["bou_outfit"]) if override_index < 0 else override_index
-        shift = float(BOU_OUTFITS[i]["shift"])
-    else:
-        var j := int(data["jamai_outfit"]) if override_index < 0 else override_index
-        shift = float(JAMAI_OUTFITS[j]["shift"])
-        center = 0.58
-        width = 0.11
-        min_sat = 0.16
-    if absf(shift) < 0.001:
-        s.material = null
-        return
-    var m := ShaderMaterial.new()
-    m.shader = outfit_shader
-    m.set_shader_parameter("hue_shift", shift)
-    m.set_shader_parameter("hue_center", center)
-    m.set_shader_parameter("hue_width", width)
-    m.set_shader_parameter("min_sat", min_sat)
-    s.material = m
 
 
 func char_center(holder: Node2D) -> Vector2:
     return holder.position + Vector2(0, -float(holder.get_meta("h")) * 0.5 * holder.scale.y)
 
 
-# Small looping "breathing" animation.
-func idle_bob(holder: Node2D, amount: float = 0.025, speed: float = 0.9) -> void:
+func char_head(holder: Node2D) -> Vector2:
+    return holder.position + Vector2(0, -float(holder.get_meta("h")) * 0.95 * holder.scale.y)
+
+
+func idle_bob(holder: Node2D, amount: float = 0.02, speed: float = 0.9) -> void:
     var tw := holder.create_tween().set_loops()
     tw.tween_property(holder, "scale", Vector2(1.0 + amount * 0.4, 1.0 - amount), speed).set_trans(Tween.TRANS_SINE)
     tw.tween_property(holder, "scale", Vector2(1.0, 1.0), speed).set_trans(Tween.TRANS_SINE)
 
 
-# ---------------------------------------------------------------- UI helpers
-func label(text: String, fsize: int = 28, color: Color = Color.WHITE, outline: int = 8) -> Label:
+# ================================================================ UI KIT
+func label(text: String, fsize: int = 26, color: Color = Color.WHITE, outline: int = 8) -> Label:
     var l := Label.new()
     l.text = text
     l.add_theme_font_size_override("font_size", fsize)
@@ -457,7 +499,7 @@ func label(text: String, fsize: int = 28, color: Color = Color.WHITE, outline: i
     return l
 
 
-func clabel(parent: Node, text: String, rect: Rect2, fsize: int = 28, color: Color = Color.WHITE, outline: int = 8) -> Label:
+func clabel(parent: Node, text: String, rect: Rect2, fsize: int = 26, color: Color = Color.WHITE, outline: int = 8) -> Label:
     var l := label(text, fsize, color, outline)
     l.position = rect.position
     l.size = rect.size
@@ -468,34 +510,41 @@ func clabel(parent: Node, text: String, rect: Rect2, fsize: int = 28, color: Col
     return l
 
 
-func style(color: Color, radius: int = 22, border: int = 0, border_color: Color = Color.WHITE) -> StyleBoxFlat:
+func llabel(parent: Node, text: String, rect: Rect2, fsize: int = 22, color: Color = Color.WHITE, outline: int = 6) -> Label:
+    var l := clabel(parent, text, rect, fsize, color, outline)
+    l.horizontal_alignment = HORIZONTAL_ALIGNMENT_LEFT
+    return l
+
+
+func style(color: Color, radius: int = 20, border: int = 0, border_color: Color = Color.WHITE) -> StyleBoxFlat:
     var sb := StyleBoxFlat.new()
     sb.bg_color = color
     sb.set_corner_radius_all(radius)
     if border > 0:
         sb.set_border_width_all(border)
         sb.border_color = border_color
+    sb.anti_aliasing = true
     return sb
 
 
-func button(text: String, color: Color, sz: Vector2, fsize: int = 28) -> Button:
+func button(text: String, color: Color, sz: Vector2, fsize: int = 24) -> Button:
     var b := Button.new()
     b.text = text
     b.size = sz
     b.custom_minimum_size = sz
     b.pivot_offset = sz * 0.5
-    var normal := style(color, 24)
-    normal.border_width_bottom = 7
-    normal.border_color = color.darkened(0.4)
+    var normal := style(color, 20, 2, color.lightened(0.35))
+    normal.border_width_bottom = 6
+    normal.border_color = color.darkened(0.45)
     normal.shadow_color = Color(0, 0, 0, 0.35)
-    normal.shadow_size = 5
-    var hover := style(color.lightened(0.1), 24)
-    hover.border_width_bottom = 7
-    hover.border_color = color.darkened(0.4)
-    var pressed := style(color.darkened(0.12), 24)
-    pressed.border_width_top = 5
-    pressed.border_color = color.darkened(0.4)
-    var dis := style(Color(0.35, 0.33, 0.38, 0.9), 24)
+    normal.shadow_size = 6
+    normal.shadow_offset = Vector2(0, 3)
+    var hover: StyleBoxFlat = normal.duplicate()
+    hover.bg_color = color.lightened(0.08)
+    var pressed := style(color.darkened(0.12), 20)
+    pressed.border_width_top = 4
+    pressed.border_color = color.darkened(0.45)
+    var dis := style(Color(0.32, 0.3, 0.36, 0.92), 20)
     b.add_theme_stylebox_override("normal", normal)
     b.add_theme_stylebox_override("hover", hover)
     b.add_theme_stylebox_override("pressed", pressed)
@@ -505,7 +554,7 @@ func button(text: String, color: Color, sz: Vector2, fsize: int = 28) -> Button:
     b.add_theme_color_override("font_color", Color.WHITE)
     b.add_theme_color_override("font_hover_color", Color.WHITE)
     b.add_theme_color_override("font_pressed_color", Color(1, 0.95, 0.8))
-    b.add_theme_color_override("font_disabled_color", Color(0.8, 0.8, 0.8))
+    b.add_theme_color_override("font_disabled_color", Color(0.78, 0.78, 0.8))
     b.add_theme_constant_override("outline_size", 6)
     b.add_theme_color_override("font_outline_color", Color(0, 0, 0, 0.55))
     b.button_down.connect(_on_btn_down.bind(b))
@@ -513,17 +562,35 @@ func button(text: String, color: Color, sz: Vector2, fsize: int = 28) -> Button:
     return b
 
 
-func _on_btn_down(b: Button) -> void:
+func icon_button(icon: String, sz: Vector2, caption: String = "") -> Button:
+    var b := Button.new()
+    b.size = sz
+    b.custom_minimum_size = sz
+    b.pivot_offset = sz * 0.5
+    for st in ["normal", "hover", "pressed", "disabled", "focus"]:
+        b.add_theme_stylebox_override(st, StyleBoxEmpty.new())
+    var ih := sz.y
+    if caption != "":
+        ih = sz.y - 22.0
+    b.add_child(icon_rect(icon, Rect2(0, 0, sz.x, ih)))
+    if caption != "":
+        clabel(b, caption, Rect2(-14, ih - 2, sz.x + 28, 24), 15, Color.WHITE, 5)
+    b.button_down.connect(_on_btn_down.bind(b))
+    b.button_up.connect(_on_btn_up.bind(b))
+    return b
+
+
+func _on_btn_down(b: Control) -> void:
     sfx("click")
     if is_instance_valid(b):
         var tw := b.create_tween()
-        tw.tween_property(b, "scale", Vector2(0.94, 0.94), 0.06)
+        tw.tween_property(b, "scale", Vector2(0.93, 0.93), 0.06)
 
 
-func _on_btn_up(b: Button) -> void:
+func _on_btn_up(b: Control) -> void:
     if is_instance_valid(b):
         var tw := b.create_tween()
-        tw.tween_property(b, "scale", Vector2.ONE, 0.12).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
+        tw.tween_property(b, "scale", Vector2.ONE, 0.14).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
 
 
 func icon_rect(name: String, rect: Rect2) -> TextureRect:
@@ -537,30 +604,34 @@ func icon_rect(name: String, rect: Rect2) -> TextureRect:
     return r
 
 
-# Big menu tile: icon + title + subtitle.
+# Menu card: art on the left, title + subtitle on the right.
 func tile(title: String, sub: String, icon: String, color: Color, sz: Vector2) -> Button:
-    var b := button("", color, sz, 24)
-    var isz := sz.y - 36.0
-    b.add_child(icon_rect(icon, Rect2(10, 18, isz, isz)))
-    var t := label(title, 26, Color.WHITE, 7)
-    t.position = Vector2(isz + 18, 10)
-    t.size = Vector2(sz.x - isz - 26, sz.y * 0.6)
+    var b := button("", color, sz, 22)
+    var isz: float = minf(sz.y - 18.0, sz.x * 0.38)
+    b.add_child(icon_rect(icon, Rect2(8, (sz.y - isz) * 0.5, isz, isz)))
+    var t := label(title, 25, Color.WHITE, 8)
+    t.position = Vector2(isz + 16, 6)
+    t.size = Vector2(sz.x - isz - 24, sz.y * 0.52)
     t.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-    t.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
+    t.vertical_alignment = VERTICAL_ALIGNMENT_BOTTOM
     b.add_child(t)
-    var s := label(sub, 17, Color(1, 0.95, 0.85), 4)
-    s.position = Vector2(isz + 18, sz.y * 0.6)
-    s.size = Vector2(sz.x - isz - 26, sz.y * 0.36)
+    var s := label(sub, 16, Color(1, 0.94, 0.84), 4)
+    s.position = Vector2(isz + 16, sz.y * 0.56)
+    s.size = Vector2(sz.x - isz - 24, sz.y * 0.42)
     s.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+    s.vertical_alignment = VERTICAL_ALIGNMENT_TOP
     b.add_child(s)
     return b
 
 
-func panel(rect: Rect2, color: Color = Color(0.1, 0.05, 0.14, 0.88), radius: int = 26) -> Panel:
+func panel(rect: Rect2, color: Color = C_PANEL, radius: int = 24) -> Panel:
     var p := Panel.new()
     p.position = rect.position
     p.size = rect.size
-    p.add_theme_stylebox_override("panel", style(color, radius, 3, Color(1, 0.8, 0.35, 0.8)))
+    var sb := style(color, radius, 3, Color(1, 0.8, 0.35, 0.75))
+    sb.shadow_color = Color(0, 0, 0, 0.35)
+    sb.shadow_size = 10
+    p.add_theme_stylebox_override("panel", sb)
     p.mouse_filter = Control.MOUSE_FILTER_IGNORE
     return p
 
@@ -573,46 +644,57 @@ func bar(parent: Node, rect: Rect2, fill: Color, value: float = 0.0) -> Progress
     pb.max_value = 100
     pb.value = value
     pb.show_percentage = false
-    pb.add_theme_stylebox_override("background", style(Color(0, 0, 0, 0.55), 12, 2, Color(1, 1, 1, 0.6)))
-    pb.add_theme_stylebox_override("fill", style(fill, 12))
+    var r := int(rect.size.y * 0.5)
+    pb.add_theme_stylebox_override("background", style(Color(0, 0, 0, 0.55), r, 2, Color(1, 1, 1, 0.55)))
+    pb.add_theme_stylebox_override("fill", style(fill, r))
     pb.mouse_filter = Control.MOUSE_FILTER_IGNORE
     parent.add_child(pb)
     return pb
 
 
-# Top bar: back button, title and live currency counters.
+# Top bar: back button, title, live currency chips (height 70).
 func top_bar(parent: Control, title: String, area: Vector2, back: bool = true) -> void:
     var bg := ColorRect.new()
-    bg.color = Color(0.08, 0.03, 0.12, 0.72)
-    bg.position = Vector2.ZERO
-    bg.size = Vector2(area.x, 92)
+    bg.color = Color(0.07, 0.03, 0.11, 0.78)
+    bg.size = Vector2(area.x, 70)
     bg.mouse_filter = Control.MOUSE_FILTER_IGNORE
     parent.add_child(bg)
-    var x := 16.0
+    var x := 20.0
     if back:
-        var b := button("<", Color("#6b3fa0"), Vector2(70, 64), 34)
-        b.position = Vector2(12, 14)
-        b.pressed.connect(goto.bind("home"))
+        var b := icon_button("ui_back", Vector2(58, 58))
+        b.position = Vector2(14, 6)
+        b.pressed.connect(_on_back_pressed.bind(parent))
         parent.add_child(b)
-        x = 92.0
-    var t := label(title, 28, Color("#ffd23f"), 8)
-    t.position = Vector2(x, 14)
-    t.size = Vector2(area.x - x - 270, 64)
-    t.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
-    t.clip_text = true
-    parent.add_child(t)
-    var items := [["icon_coin", "taka"], ["icon_star", "stars"], ["icon_heart", "hearts"]]
-    var cx := area.x - 262.0
+        x = 86.0
+    if title != "":
+        var t := label(title, 30, C_GOLD, 8)
+        t.position = Vector2(x, 6)
+        t.size = Vector2(area.x - x - 420, 58)
+        t.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
+        t.clip_text = true
+        parent.add_child(t)
+    currency_chips(parent, Vector2(area.x - 400, 10))
+
+
+func currency_chips(parent: Control, pos: Vector2) -> void:
+    var items := [["ui_coin", "taka"], ["ui_star", "stars"], ["ui_heart", "hearts"]]
+    var cx := pos.x
     for it in items:
-        parent.add_child(icon_rect(it[0], Rect2(cx, 26, 40, 40)))
+        var chip := Panel.new()
+        chip.position = Vector2(cx, pos.y + 4)
+        chip.size = Vector2(122, 44)
+        chip.add_theme_stylebox_override("panel", style(Color(0, 0, 0, 0.5), 22, 2, Color(1, 0.85, 0.4, 0.6)))
+        chip.mouse_filter = Control.MOUSE_FILTER_IGNORE
+        parent.add_child(chip)
+        chip.add_child(icon_rect(str(it[0]), Rect2(-6, -6, 54, 54)))
         var l := label(str(int(data[it[1]])), 21, Color.WHITE, 6)
-        l.position = Vector2(cx + 38, 24)
-        l.size = Vector2(52, 44)
+        l.position = Vector2(48, 0)
+        l.size = Vector2(70, 44)
         l.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
         l.set_meta("key", it[1])
-        parent.add_child(l)
+        chip.add_child(l)
         hud_labels.append(l)
-        cx += 88.0
+        cx += 132.0
 
 
 func _refresh_hud() -> void:
@@ -626,29 +708,30 @@ func _refresh_hud() -> void:
 
 func toast(text: String, color: Color = Color.WHITE) -> void:
     var area := toast_layer.get_viewport_rect().size
-    var p := panel(Rect2(40, 110, area.x - 80, 70), Color(0.1, 0.04, 0.14, 0.94), 22)
+    var w: float = minf(720.0, area.x - 80.0)
+    var p := panel(Rect2((area.x - w) * 0.5, 84, w, 58), Color(0.1, 0.04, 0.14, 0.95), 22)
     toast_layer.add_child(p)
-    clabel(p, text, Rect2(10, 0, area.x - 100, 70), 24, color, 6)
+    clabel(p, text, Rect2(10, 0, w - 20, 58), 22, color, 6)
     p.modulate.a = 0.0
     var tw := p.create_tween()
     tw.tween_property(p, "modulate:a", 1.0, 0.2)
-    tw.tween_interval(2.2)
+    tw.tween_interval(2.0)
     tw.tween_property(p, "modulate:a", 0.0, 0.4)
     tw.tween_callback(p.queue_free)
 
 
-func float_text(parent: Node, text: String, pos: Vector2, color: Color = Color.WHITE, fsize: int = 40) -> void:
+func float_text(parent: Node, text: String, pos: Vector2, color: Color = Color.WHITE, fsize: int = 38) -> void:
     var l := label(text, fsize, color, 10)
-    l.size = Vector2(420, 70)
-    l.position = pos - Vector2(210, 35)
+    l.size = Vector2(460, 70)
+    l.position = pos - Vector2(230, 35)
     l.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-    l.pivot_offset = Vector2(210, 35)
+    l.pivot_offset = Vector2(230, 35)
     l.scale = Vector2(0.4, 0.4)
     parent.add_child(l)
     var tw := l.create_tween()
     tw.tween_property(l, "scale", Vector2(1.1, 1.1), 0.15).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
     tw.tween_property(l, "scale", Vector2.ONE, 0.1)
-    tw.parallel().tween_property(l, "position:y", l.position.y - 90, 0.8)
+    tw.parallel().tween_property(l, "position:y", l.position.y - 80, 0.8)
     tw.tween_property(l, "modulate:a", 0.0, 0.3)
     tw.tween_callback(l.queue_free)
 
@@ -656,20 +739,23 @@ func float_text(parent: Node, text: String, pos: Vector2, color: Color = Color.W
 func bubble(parent: Node, text: String, pos: Vector2, color: Color = Color.WHITE, dur: float = 1.8, width: float = 300.0) -> Control:
     var area := parent.get_viewport().get_visible_rect().size
     var p := PanelContainer.new()
-    var sb := style(color, 22, 3, Color(0.2, 0.1, 0.2))
-    sb.content_margin_left = 14
-    sb.content_margin_right = 14
+    var sb := style(color, 22, 3, Color(0.25, 0.1, 0.2))
+    sb.content_margin_left = 16
+    sb.content_margin_right = 16
     sb.content_margin_top = 8
     sb.content_margin_bottom = 8
+    sb.shadow_color = Color(0, 0, 0, 0.3)
+    sb.shadow_size = 6
     p.add_theme_stylebox_override("panel", sb)
     p.mouse_filter = Control.MOUSE_FILTER_IGNORE
-    var l := label(text, 22, Color(0.15, 0.05, 0.12), 0)
+    var l := label(text, 22, Color(0.16, 0.05, 0.12), 0)
     l.custom_minimum_size = Vector2(width, 0)
     l.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
     l.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
     p.add_child(l)
-    var x := clampf(pos.x - width * 0.5 - 14, 8, area.x - width - 36)
-    p.position = Vector2(x, pos.y)
+    var x := clampf(pos.x - width * 0.5 - 16, 8, area.x - width - 40)
+    var y := clampf(pos.y, 74, area.y - 90)
+    p.position = Vector2(x, y)
     p.pivot_offset = Vector2(width * 0.5, 30)
     p.scale = Vector2(0.3, 0.3)
     parent.add_child(p)
@@ -682,7 +768,7 @@ func bubble(parent: Node, text: String, pos: Vector2, color: Color = Color.WHITE
     return p
 
 
-func burst(parent: Node, pos: Vector2, color: Color = Color.WHITE, amount: int = 14, icon: String = "icon_star") -> void:
+func burst(parent: Node, pos: Vector2, color: Color = Color.WHITE, amount: int = 14, icon: String = "ui_star") -> void:
     var p := CPUParticles2D.new()
     p.position = pos
     p.amount = amount
@@ -699,8 +785,8 @@ func burst(parent: Node, pos: Vector2, color: Color = Color.WHITE, amount: int =
     p.color = color
     if icon != "":
         p.texture = tex(icon)
-        p.scale_amount_min = 0.07
-        p.scale_amount_max = 0.15
+        p.scale_amount_min = 0.1
+        p.scale_amount_max = 0.2
     else:
         p.scale_amount_min = 6.0
         p.scale_amount_max = 12.0
@@ -727,89 +813,90 @@ func shake(node, strength: float = 14.0, dur: float = 0.3) -> void:
     tw.tween_property(node, "position", base, 0.04)
 
 
-# Full-screen modal with a centred panel. Returns the dim layer (free it to close).
-func modal(parent: Control, area: Vector2, height: float, title: String) -> Control:
-    var dim := ColorRect.new()
-    dim.color = Color(0, 0, 0, 0.62)
-    dim.size = area
-    dim.mouse_filter = Control.MOUSE_FILTER_STOP
-    parent.add_child(dim)
-    var p := panel(Rect2(30, (area.y - height) * 0.5, area.x - 60, height))
-    p.name = "Panel"
-    dim.add_child(p)
-    clabel(p, title, Rect2(0, 12, area.x - 60, 60), 34, Color("#ffd23f"))
-    var close := button("X", Color("#c0392b"), Vector2(62, 62), 30)
-    close.position = Vector2(area.x - 60 - 74, 10)
-    close.pressed.connect(dim.queue_free)
-    p.add_child(close)
-    p.pivot_offset = p.size * 0.5
-    p.scale = Vector2(0.7, 0.7)
-    var tw := p.create_tween()
-    tw.tween_property(p, "scale", Vector2.ONE, 0.2).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
-    return dim
-
-
-# Generic end-of-round panel. retry may be an empty Callable.
-func result_panel(parent: Control, area: Vector2, title: String, lines: Array, retry: Callable, win: bool = true) -> Control:
-    sfx("win" if win else "lose")
-    var h := 300.0 + lines.size() * 46.0
-    var dim := modal(parent, area, h, title)
-    var p: Panel = dim.get_node("Panel")
-    var y := 84.0
-    for ln in lines:
-        clabel(p, str(ln), Rect2(20, y, area.x - 100, 44), 26, Color.WHITE, 6)
-        y += 46.0
-    var bw := (area.x - 60 - 60) / 2.0
-    if retry.is_valid():
-        var r := button("PLAY AGAIN", Color("#27ae60"), Vector2(bw, 80), 26)
-        r.position = Vector2(20, h - 104)
-        r.pressed.connect(dim.queue_free)
-        r.pressed.connect(retry)
-        p.add_child(r)
-    var hm := button("HOME", Color("#8e44ad"), Vector2(bw, 80), 26)
-    hm.position = Vector2(40 + bw, h - 104)
-    hm.pressed.connect(goto.bind("home"))
-    p.add_child(hm)
-    if win:
-        burst(dim, Vector2(area.x * 0.5, (area.y - h) * 0.5 + 40), Color(1, 1, 1), 24)
-    return dim
-
-
-# Flying prop from a to b (spins), then frees itself.
-func throw_prop(parent: Node, icon: String, from: Vector2, to: Vector2, dur: float = 0.25, size: float = 110.0) -> void:
+func throw_prop(parent: Node, icon: String, from: Vector2, to: Vector2, dur: float = 0.25, size: float = 110.0, spin: float = 1.5) -> void:
     var s := Sprite2D.new()
     s.texture = tex(icon)
     if s.texture == null:
         return
-    var sc := size / float(s.texture.get_width())
+    var sc := size / float(maxi(s.texture.get_width(), s.texture.get_height()))
     s.scale = Vector2(sc, sc)
     s.position = from
     parent.add_child(s)
     var tw := s.create_tween()
     tw.set_parallel(true)
     tw.tween_property(s, "position", to, dur).set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_IN)
-    tw.tween_property(s, "rotation", TAU * 1.5, dur)
+    tw.tween_property(s, "rotation", TAU * spin, dur)
     tw.set_parallel(false)
     tw.tween_property(s, "modulate:a", 0.0, 0.1)
     tw.tween_callback(s.queue_free)
 
 
+# Full-screen modal with a centred panel. Returns the dim layer (free it to close).
+func modal(parent: Control, area: Vector2, height: float, title: String, width: float = 760.0) -> Control:
+    var dim := ColorRect.new()
+    dim.color = Color(0, 0, 0, 0.62)
+    dim.size = area
+    dim.mouse_filter = Control.MOUSE_FILTER_STOP
+    parent.add_child(dim)
+    var w: float = minf(width, area.x - 60.0)
+    var h: float = minf(height, area.y - 30.0)
+    var p := panel(Rect2((area.x - w) * 0.5, (area.y - h) * 0.5, w, h))
+    p.name = "Panel"
+    dim.add_child(p)
+    clabel(p, title, Rect2(70, 8, w - 140, 58), 34, C_GOLD)
+    var close := icon_button("ui_back", Vector2(54, 54))
+    close.position = Vector2(w - 66, 8)
+    close.pressed.connect(dim.queue_free)
+    p.add_child(close)
+    p.pivot_offset = p.size * 0.5
+    p.scale = Vector2(0.75, 0.75)
+    var tw := p.create_tween()
+    tw.tween_property(p, "scale", Vector2.ONE, 0.2).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
+    return dim
+
+
+func result_panel(parent: Control, area: Vector2, title: String, lines: Array, retry: Callable, win: bool = true) -> Control:
+    sfx("win" if win else "lose")
+    var h := 240.0 + lines.size() * 42.0
+    var dim := modal(parent, area, h, title, 700.0)
+    var p: Panel = dim.get_node("Panel")
+    var w := p.size.x
+    var y := 72.0
+    for ln in lines:
+        clabel(p, str(ln), Rect2(20, y, w - 40, 40), 24, Color.WHITE, 6)
+        y += 42.0
+    var bw := (w - 60.0) / 2.0
+    if retry.is_valid():
+        var r := button("PLAY AGAIN", Color("#27ae60"), Vector2(bw, 74), 26)
+        r.position = Vector2(20, p.size.y - 96)
+        r.pressed.connect(dim.queue_free)
+        r.pressed.connect(retry)
+        p.add_child(r)
+    var hm := button("HOME", Color("#8e44ad"), Vector2(bw, 74), 26)
+    hm.position = Vector2(40 + bw, p.size.y - 96)
+    hm.pressed.connect(goto.bind("home"))
+    p.add_child(hm)
+    if win:
+        burst(dim, Vector2(area.x * 0.5, p.position.y + 30), Color(1, 1, 1), 24)
+    return dim
+
+
 func open_daily(parent: Control, area: Vector2) -> void:
     check_daily()
-    var dim := modal(parent, area, 620, "DAILY CHAOS")
+    var dim := modal(parent, area, 470, "DAILY CHAOS", 720.0)
     var p: Panel = dim.get_node("Panel")
-    var w := area.x - 60
-    p.add_child(icon_rect("icon_heart", Rect2(w * 0.5 - 70, 80, 140, 140)))
+    var w := p.size.x
+    p.add_child(icon_rect("ui_chest", Rect2(24, 80, 200, 200)))
     var task := str(data["daily_task"])
-    clabel(p, "Today's challenge:", Rect2(20, 230, w - 40, 40), 24, Color("#ffd23f"))
-    clabel(p, str(DAILY_TASKS.get(task, "")), Rect2(20, 270, w - 40, 70), 28)
-    clabel(p, "DONE! +250 Tk" if bool(data["daily_done"]) else "Reward: 250 Tk + 2 stars", Rect2(20, 340, w - 40, 40), 24, Color("#7dff8a"))
-    var cb := button("OPEN DAILY CHEST" if chest_ready() else "OPENED - BACK TOMORROW", Color("#e67e22"), Vector2(w - 80, 100), 26)
-    cb.position = Vector2(40, 420)
+    llabel(p, "Today's challenge:", Rect2(240, 80, w - 260, 36), 22, C_GOLD)
+    llabel(p, str(DAILY_TASKS.get(task, "")), Rect2(240, 118, w - 260, 80), 27)
+    llabel(p, "DONE!  +250 Taka" if bool(data["daily_done"]) else "Reward: 250 Taka + 2 stars", Rect2(240, 200, w - 260, 40), 22, Color("#7dff8a"))
+    var cb := button("OPEN DAILY CHEST" if chest_ready() else "CHEST OPENED - BACK TOMORROW", Color("#e67e22"), Vector2(w - 80, 84), 24)
+    cb.position = Vector2(40, 300)
     cb.disabled = not chest_ready()
     cb.pressed.connect(_on_open_chest.bind(cb, dim))
     p.add_child(cb)
-    clabel(p, "Achievements: %d / %d" % [data["ach"].size(), ACHIEVEMENTS.size()], Rect2(20, 540, w - 40, 40), 22, Color(0.9, 0.9, 0.95))
+    clabel(p, "Achievements: %d / %d" % [data["ach"].size(), ACHIEVEMENTS.size()], Rect2(20, 400, w - 40, 40), 21, Color(0.9, 0.9, 0.95))
 
 
 func _on_open_chest(cb: Button, dim: Control) -> void:
@@ -817,38 +904,27 @@ func _on_open_chest(cb: Button, dim: Control) -> void:
         return
     var r := open_chest()
     cb.disabled = true
-    cb.text = "+%d Tk   +%d stars   +%d hearts" % [r[0], r[1], r[2]]
+    cb.text = "+%d Taka    +%d stars    +%d hearts" % [r[0], r[1], r[2]]
     sfx("coin")
-    burst(dim, cb.global_position + cb.size * 0.5, Color(1, 0.9, 0.4), 22, "icon_coin")
+    burst(dim, cb.global_position + cb.size * 0.5, Color(1, 0.9, 0.4), 22, "ui_coin")
 
 
 func open_achievements(parent: Control, area: Vector2) -> void:
-    var h := 150.0 + ACHIEVEMENTS.size() * 58.0
-    h = min(h, area.y - 60)
-    var dim := modal(parent, area, h, "ACHIEVEMENTS")
+    var dim := modal(parent, area, area.y - 40, "ACHIEVEMENTS", 1060.0)
     var p: Panel = dim.get_node("Panel")
-    var y := 80.0
-    for id in ACHIEVEMENTS.keys():
+    var w := p.size.x
+    var keys := ACHIEVEMENTS.keys()
+    var col_w := (w - 60) / 2.0
+    for i in range(keys.size()):
+        var id: String = keys[i]
         var got: bool = data["ach"].has(id)
-        var col := Color("#ffd23f") if got else Color(0.6, 0.6, 0.65)
-        var mark := "[x] " if got else "[ ] "
-        var l := label(mark + ACHIEVEMENTS[id][0] + " - " + ACHIEVEMENTS[id][1], 19, col, 4)
-        l.position = Vector2(24, y)
-        l.size = Vector2(area.x - 110, 52)
-        l.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-        p.add_child(l)
-        y += 58.0
-
-
-func mood_face() -> String:
-    var r := int(data["rag"])
-    if r < 25:
-        return "face_bou_love"
-    if r < 45:
-        return "face_bou_laugh"
-    if r < 70:
-        return "face_bou_suspicious"
-    return "face_bou_angry"
+        var col := C_GOLD if got else Color(0.62, 0.62, 0.68)
+        var x := 20.0 + (i % 2) * (col_w + 20)
+        var y := 68.0 + int(i / 2) * 72.0
+        p.add_child(icon_rect("ui_trophy" if got else "ui_star", Rect2(x, y + 6, 50, 50)))
+        var a: Array = ACHIEVEMENTS[id]
+        llabel(p, str(a[0]), Rect2(x + 58, y, col_w - 60, 30), 21, col, 5)
+        llabel(p, str(a[1]), Rect2(x + 58, y + 30, col_w - 60, 32), 16, Color(0.9, 0.9, 0.92) if got else Color(0.6, 0.6, 0.65), 3)
 
 
 func mood_text() -> String:

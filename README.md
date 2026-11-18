@@ -1,14 +1,12 @@
-# Don't Angry Me! - Dhaka Couple Chaos
+# Don't Angry Me! - Dhaka Couple Chaos (Landscape Edition 2.0)
 
-A funny 2D Godot 4.3 mobile game about married life in Dhaka.
+Godot 4.3 landscape mobile game.
 
-Modes: Bou Edition (5 story chapters), Jamai Edition, Escape From Bou (endless runner),
-Excuse Me, Jamai!, Couple Chaos (3 co-op challenges), Arcade (4 mini-games),
-Couple Kombat (vs CPU, 2 players on one phone, 2 phones on the same Wi-Fi).
-
-Also: interactive apartment, wardrobe (10 outfits), profile, daily chest and daily challenge,
-14 achievements, Taka / stars / hearts, Rag and Suspicion meters, music and sound effects.
+Modes: Jamai Edition (conversation survival), Escape From Bou (side-scrolling runner),
+Excuse Me, Jamai! (5-chapter weapon tapping), Arcade (Hit-a-Jamai, Flappy Jamai, Cha Catcher),
+Couple Kombat (vs CPU / 2 players one phone / 2 phones with room code, pick Bou or Jamai),
+Our Apartment (quiet-moment comedy scenes), Wardrobe (5 real outfits each), daily chest, achievements.
 
 - `art/` original artwork (not packed into the game)
-- `tools/` turns art into game assets and generates the music and sound effects
-- GitHub Actions builds the APK: Actions tab > latest run > Artifacts > DontAngryMe-APK
+- `tools/prepare_assets.py` cuts the sheets into game assets, `tools/make_audio.py` makes music + sounds
+- GitHub Actions builds the APK: Actions > latest run > Artifacts > DontAngryMe-APK

@@ -28,7 +28,6 @@ jobs:
             keytool -keyalg RSA -genkeypair -alias androiddebugkey -keypass android -keystore /root/debug.keystore -storepass android -dname "CN=Android Debug,O=Android,C=US" -validity 9999
           fi
           godot --version
-          ls ~/.local/share/godot/export_templates
 
       - name: Import project
         run: |
@@ -39,11 +38,11 @@ jobs:
       - name: GAME CHECK (opens every screen)
         continue-on-error: true
         run: |
-          timeout 240 godot --headless --path . -- --ci-tour > tour.log 2>&1 || true
+          timeout 300 godot --headless --path . -- --ci-tour > tour.log 2>&1 || true
           echo "================ SCREENS OPENED ================"
-          grep -E "CI_OPEN|CI_TOUR" tour.log || true
+          grep -E "CI_OPEN|CI_POKED|CI_TOUR" tour.log || true
           echo "================ PROBLEMS (send these to Copilot) ================"
-          grep -nE -A3 "SCRIPT ERROR|Parse Error|Invalid call|Invalid access|Invalid get|Invalid set" tour.log | head -n 80 || true
+          grep -nE -A3 "SCRIPT ERROR|Parse Error|Invalid call|Invalid access|Invalid get|Invalid set|Cannot infer" tour.log | head -n 80 || true
           grep -q CI_TOUR_DONE tour.log || { echo "Game check did not finish"; tail -n 40 tour.log; exit 1; }
           if grep -qE "SCRIPT ERROR|Parse Error" tour.log; then exit 1; fi
           echo "ALL SCREENS OK"

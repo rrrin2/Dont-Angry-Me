@@ -10,7 +10,7 @@ const SCREENS := {
     "arcade": "res://scripts/screens/arcade.gd",
     "kombat": "res://scripts/screens/kombat.gd",
     "apartment": "res://scripts/screens/apartment.gd",
-    "profile": "res://scripts/screens/profile.gd",
+    "wardrobe": "res://scripts/screens/wardrobe.gd",
     "settings": "res://scripts/screens/settings.gd",
 }
 
@@ -74,15 +74,15 @@ func _notification(what: int) -> void:
             goto("home")
 
 
-# ---- automated smoke test used by the GitHub build (opens every screen)
+# ---- automated check used by the GitHub build: opens and exercises every screen
 func _ci_tour() -> void:
     print("CI_TOUR_START")
     var tw := create_tween()
     for n in SCREENS.keys():
         tw.tween_callback(_ci_open.bind(n))
-        tw.tween_interval(1.2)
+        tw.tween_interval(1.0)
         tw.tween_callback(_ci_poke)
-        tw.tween_interval(2.5)
+        tw.tween_interval(3.0)
     tw.tween_callback(_ci_done)
 
 
@@ -94,6 +94,7 @@ func _ci_open(n: String) -> void:
 func _ci_poke() -> void:
     if current and current.has_method("ci_poke"):
         current.ci_poke()
+        print("CI_POKED ", current_name)
 
 
 func _ci_done() -> void:
