@@ -637,10 +637,11 @@ func _build_arena() -> void:
     timer_label = Game.clabel(layer, "60", Rect2(S.x * 0.5 - 60, 92, 120, 70), 50, Color.WHITE, 12)
     if mode == "local":
         _power_grid("bou", Vector2(12, S.y - 196))
-        _power_grid("jamai", Vector2(S.x - 12 - 330, S.y - 196))
+        _power_grid("jamai", Vector2(S.x - 12 - 432, S.y - 118))
     else:
-        var gx := 12.0 if my_side == "bou" else S.x - 12 - 330
-        _power_grid(my_side, Vector2(gx, S.y - 196))
+        var gx := 12.0 if my_side == "bou" else S.x - 12 - 432
+        _power_grid(my_side, Vector2(gx, S.y - 118))
+    _basic_controls()
     _update_bars(true)
 
 
@@ -652,10 +653,10 @@ func _power_grid(side: String, pos: Vector2) -> void:
         var col := Color("#b8304f") if side == "bou" else Color("#2471a3")
         if pw["type"] == "ult":
             col = Color("#c99a0e")
-        var b := Game.button("", col, Vector2(160, 88), 16)
-        b.position = pos + Vector2((i % 2) * 170, int(i / 2) * 96)
-        b.add_child(Game.icon_rect(str(pw["icon"]), Rect2(4, 6, 70, 70)))
-        var l := Game.llabel(b, str(pw["name"]), Rect2(76, 4, 80, 80), 15, Color.WHITE, 4)
+        var b := Game.button("", col, Vector2(96, 96), 16)
+        b.position = pos + Vector2(i * 108, 0)
+        b.add_child(Game.icon_rect(str(pw["icon"]), Rect2(8, 8, 80, 80)))
+        var l := Game.llabel(b, "", Rect2(0, 0, 1, 1), 10, Color.WHITE, 0)
         l.name = "L"
         b.set_meta("title", str(pw["name"]))
         b.pressed.connect(_on_power.bind(side, pid))
@@ -1235,3 +1236,25 @@ func ci_poke() -> void:
     lobby = {"picks": {1: "bou"}, "outfits": {1: 0}, "ready": {1: false}}
     _lobby_screen()
     _join_screen()
+
+func _basic_controls() -> void:
+    var l:=Game.button("<",Color(0.12,0.12,0.17,.86),Vector2(70,70),32);l.position=Vector2(S.x*.5-240,S.y-82);l.pressed.connect(_move_basic.bind(-1));layer.add_child(l)
+    var r:=Game.button(">",Color(0.12,0.12,0.17,.86),Vector2(70,70),32);r.position=Vector2(S.x*.5-162,S.y-82);r.pressed.connect(_move_basic.bind(1));layer.add_child(r)
+    var u:=Game.button("UP",Color(0.18,0.18,0.25,.86),Vector2(70,48),17);u.position=Vector2(S.x*.5-76,S.y-106);u.pressed.connect(_jump_basic);layer.add_child(u)
+    var d:=Game.button("DEF",Color(0.18,0.18,0.25,.86),Vector2(70,48),15);d.position=Vector2(S.x*.5-76,S.y-54);d.pressed.connect(_def_basic);layer.add_child(d)
+    var nm:="JUTA" if my_side=="bou" else "LOVE";var a:=Game.button(nm,Color("#c23866") if my_side=="bou" else Color("#2878b8"),Vector2(88,88),20);a.position=Vector2(S.x*.5+8,S.y-100);a.pressed.connect(_basic_attack);layer.add_child(a)
+func _move_basic(dir:int)->void:
+    if state!="fight":return
+    var f:Node2D=fighters[my_side];f.position.x=clampf(f.position.x+dir*70,S.x*.2,S.x*.8);Game.sfx("whoosh")
+func _jump_basic()->void:
+    if state!="fight":return
+    var f:Node2D=fighters[my_side];var y:=f.position.y;Game.pose_then(f,"jump",.45);var tw=f.create_tween();tw.tween_property(f,"position:y",y-105,.2);tw.tween_property(f,"position:y",y,.25);Game.sfx("boing")
+func _def_basic()->void:
+    if state!="fight":return
+    shield_t[my_side]=.8;Game.pose_then(fighters[my_side],"block",.8);Game.sfx("boing")
+func _basic_attack()->void:
+    if state!="fight":return
+    var foe:=_other(my_side);var att:Node2D=fighters[my_side];var tgt:Node2D=fighters[foe];Game.pose_then(att,"attack",.3);var icon:="pw_juta" if my_side=="bou" else "pw_flower";Game.throw_prop(layer,icon,Game.char_center(att),Game.char_center(tgt),.22,85,.4);var tw=create_tween();tw.tween_interval(.22);tw.tween_callback(_basic_impact.bind(foe))
+func _basic_impact(foe:String)->void:
+    if float(shield_t[foe])>0:Game.float_text(layer,"BLOCK!",Game.char_head(fighters[foe]),Color("#7fb3ff"),28);return
+    hp[foe]=maxf(0,float(hp[foe])-4);Game.pose_then(fighters[foe],"hit",.3);Game.sfx("hit");_update_bars(false);_check_ko()

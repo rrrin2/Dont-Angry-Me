@@ -4,7 +4,6 @@ extends Control
 const SCREENS := {
     "splash": "res://scripts/screens/splash.gd",
     "home": "res://scripts/screens/home.gd",
-    "jamai": "res://scripts/screens/jamai_edition.gd",
     "escape": "res://scripts/screens/escape.gd",
     "excuse": "res://scripts/screens/excuse.gd",
     "arcade": "res://scripts/screens/arcade.gd",

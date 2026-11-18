@@ -58,7 +58,6 @@ func _ready() -> void:
     var cw := (area_w - gap) / 2.0
     var chh := 132.0
     var modes := [
-        ["jamai", "JAMAI EDITION", "Survive Bou's questions", "hit_j1", "#2878b8"],
         ["escape", "ESCAPE FROM BOU", "Run, jump, slide through Dhaka", "jr_run", "#d9762a"],
         ["excuse", "EXCUSE ME, JAMAI!", "Pick a weapon. Tap Jamai!", "pw_juta", "#c23866"],
         ["arcade", "ARCADE", "Hit-a-Jamai, Flappy, Cha", "fl_flap", "#a97a14"],
