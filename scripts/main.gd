@@ -4,8 +4,8 @@ extends Control
 const SCREENS := {
     "splash": "res://scripts/screens/splash.gd",
     "home": "res://scripts/screens/home.gd",
-    "escape": "res://scripts/screens/escape.gd",
     "excuse": "res://scripts/screens/excuse.gd",
+    "escape": "res://scripts/screens/escape.gd",
     "arcade": "res://scripts/screens/arcade.gd",
     "kombat": "res://scripts/screens/kombat.gd",
     "apartment": "res://scripts/screens/apartment.gd",
@@ -73,7 +73,6 @@ func _notification(what: int) -> void:
             goto("home")
 
 
-# ---- automated check used by the GitHub build: opens and exercises every screen
 func _ci_tour() -> void:
     print("CI_TOUR_START")
     var tw := create_tween()

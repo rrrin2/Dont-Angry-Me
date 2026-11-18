@@ -27,7 +27,7 @@ const ACHIEVEMENTS := {
     "first_bonk": ["First Bonk", "Land your first hit in Excuse Me, Jamai!"],
     "combo_20": ["Combo Queen", "Reach a 20 combo in Excuse Me, Jamai!"],
     "story_done": ["Story Complete", "Clear all 5 chapters of Excuse Me, Jamai!"],
-    "survivor": ["Survivor", "Survive a Jamai Edition conversation"],
+    "survivor": ["Survivor", "Escape Bou for 500 m"],
     "runner_1000": ["Dhaka Sprinter", "Run 1000 m in Escape From Bou"],
     "runner_3000": ["Marathon Jamai", "Run 3000 m in Escape From Bou"],
     "flappy_reach": ["Love Flight", "Reach Bou in Flappy Jamai"],
@@ -45,7 +45,7 @@ const DAILY_TASKS := {
     "excuse40": "Score 40+ in Excuse Me, Jamai!",
     "run800": "Run 800 m in Escape From Bou",
     "kombat": "Win a Couple Kombat match",
-    "survive": "Survive Jamai Edition",
+    "survive": "Score 25+ in any Excuse Me, Jamai! chapter",
     "flappy": "Reach Bou in Flappy Jamai",
     "hit25": "Score 25+ in Hit-a-Jamai",
     "cha20": "Score 20+ in Cha Catcher",
@@ -267,7 +267,7 @@ func report(event: String, value: int = 1) -> void:
         "kombat":
             done = event == "kombat_win"
         "survive":
-            done = event == "survive"
+            done = event == "excuse" and value >= 25
         "flappy":
             done = event == "flappy_reach"
         "hit25":

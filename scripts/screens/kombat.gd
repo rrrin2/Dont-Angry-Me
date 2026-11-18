@@ -1,21 +1,28 @@
 extends Control
 # COUPLE KOMBAT (landscape).
-# Modes: VS CPU (choose Bou or Jamai) | 2 players on one phone | 2 phones: CREATE ROOM -> code -> JOIN ROOM.
-# In a room both players pick Bou or Jamai + their outfit, press READY, host starts. Best of 3.
+# Controls: LEFT pad = move back/forward (hold), UP = jump (dodges throws), DOWN = defend.
+# RIGHT: big round basic attack (Bou = SANDAL, Jamai = LOVE) + 4 round special powers.
+# Modes: VS CPU (pick Bou or Jamai) | 2 players one phone | 2 phones: CREATE ROOM -> code -> JOIN ROOM.
 
 const POWERS := {
-    "juta": {"side": "bou", "name": "Juta Express", "icon": "pw_juta", "cd": 1.5, "dmg": 9.0, "type": "proj"},
-    "jharu": {"side": "bou", "name": "Jharu Tornado", "icon": "pw_jharu", "cd": 4.5, "dmg": 16.0, "type": "tornado"},
-    "bshield": {"side": "bou", "name": "Balish Shield", "icon": "pw_bshield", "cd": 6.0, "dmg": 0.0, "type": "shield", "dur": 2.5},
-    "bat": {"side": "bou", "name": "Mosquito Bat", "icon": "pw_bat", "cd": 5.0, "dmg": 11.0, "type": "zap", "stun": 1.2},
-    "flower": {"side": "jamai", "name": "Flower Distraction", "icon": "pw_flower", "cd": 4.0, "dmg": 8.0, "type": "proj", "stun": 1.6},
-    "jshield": {"side": "jamai", "name": "Balish Shield", "icon": "pw_jshield", "cd": 6.0, "dmg": 0.0, "type": "shield", "dur": 2.5},
-    "cha": {"side": "jamai", "name": "Tea Break", "icon": "pw_cha", "cd": 7.0, "dmg": 0.0, "type": "heal", "heal": 18.0},
-    "sorry": {"side": "jamai", "name": "Ultimate Sorry", "icon": "pw_sorry", "cd": 1.0, "dmg": 30.0, "type": "ult", "heal": 12.0},
+    "sandal": {"side": "bou", "name": "SANDAL", "icon": "pw_juta", "cd": 0.55, "dmg": 4.0, "type": "basic"},
+    "love": {"side": "jamai", "name": "LOVE", "icon": "ui_heart", "cd": 0.55, "dmg": 4.0, "type": "basic"},
+    "jump": {"side": "any", "name": "JUMP", "icon": "", "cd": 0.9, "type": "jump", "dur": 0.65},
+    "guard": {"side": "any", "name": "DEFEND", "icon": "", "cd": 1.1, "type": "guard", "dur": 0.6},
+    "juta": {"side": "bou", "name": "JUTA", "icon": "pw_juta", "cd": 2.6, "dmg": 10.0, "type": "proj"},
+    "jharu": {"side": "bou", "name": "JHARU", "icon": "pw_jharu", "cd": 5.0, "dmg": 15.0, "type": "tornado"},
+    "bshield": {"side": "bou", "name": "SHIELD", "icon": "pw_bshield", "cd": 7.0, "dmg": 0.0, "type": "shield", "dur": 2.5},
+    "bat": {"side": "bou", "name": "BAT", "icon": "pw_bat", "cd": 6.0, "dmg": 11.0, "type": "zap", "stun": 1.2},
+    "flower": {"side": "jamai", "name": "FLOWER", "icon": "pw_flower", "cd": 5.0, "dmg": 8.0, "type": "proj", "stun": 1.4},
+    "jshield": {"side": "jamai", "name": "SHIELD", "icon": "pw_jshield", "cd": 7.0, "dmg": 0.0, "type": "shield", "dur": 2.5},
+    "cha": {"side": "jamai", "name": "TEA", "icon": "pw_cha", "cd": 8.0, "dmg": 0.0, "type": "heal", "heal": 18.0},
+    "sorry": {"side": "jamai", "name": "SORRY", "icon": "pw_sorry", "cd": 1.0, "dmg": 28.0, "type": "ult", "heal": 10.0},
 }
-const BOU_POWERS := ["juta", "jharu", "bshield", "bat"]
-const JAMAI_POWERS := ["flower", "jshield", "cha", "sorry"]
+const SPECIALS := {"bou": ["juta", "jharu", "bshield", "bat"], "jamai": ["flower", "jshield", "cha", "sorry"]}
+const BASIC := {"bou": "sandal", "jamai": "love"}
 const QUOTES := {
+    "sandal": ["Thapp!", "Sandal!", "Eta nao!"],
+    "love": ["Love you!", "Tumi shundor!", "I love you, jaan!"],
     "juta": ["Juta chinish?!", "Catch, Mr. Late!", "Slipper delivery!"],
     "jharu": ["Jharu tornado!", "Sweeping your excuses away!", "Ghor porishkar!"],
     "bshield": ["Balish diye block!", "Try again, jaan!", "Pillow fort!"],
@@ -24,12 +31,18 @@ const QUOTES := {
     "jshield": ["Balish shield!", "Can't touch this!", "Pillow fort activated!"],
     "cha": ["Cha break... ahh.", "One cup of peace", "Doodh cha, extra sugar"],
     "sorry": ["ULTIMATE SORRY!!", "Sorry x1000!", "Maaf kore dao, jaan!"],
+    "jump": [""],
+    "guard": [""],
 }
 const ROUND_TIME := 60.0
 const PORT := 27891
 const DISC_PORT := 27890
+const MOVE_SPEED := 300.0
+const MIN_GAP := 190.0
+const FIGHTER_H := 340.0
 
 var S := Vector2.ZERO
+var FEET := 660.0
 var state := "menu"
 var mode := ""
 var my_side := "bou"
@@ -39,12 +52,17 @@ var meter := 0.0
 var cds := {}
 var stun := {"bou": 0.0, "jamai": 0.0}
 var shield_t := {"bou": 0.0, "jamai": 0.0}
+var air_t := {"bou": 0.0, "jamai": 0.0}
+var posx := {"bou": 0.0, "jamai": 0.0}
+var move_dir := {"bou": 0, "jamai": 0}
 var wins := {"bou": 0, "jamai": 0}
 var stats := {}
 var outfits := {"bou": 0, "jamai": 0}
 var round_no := 0
 var round_time := ROUND_TIME
 var cpu_t := 1.0
+var cpu_move_t := 0.0
+var pos_sync_t := 0.0
 var quotes_used := []
 var layer: Control
 var fighters := {}
@@ -54,7 +72,6 @@ var win_labels := {}
 var timer_label: Label
 var power_btns := {}
 var shield_fx := {}
-# networking
 var peer: ENetMultiplayerPeer
 var udp: PacketPeerUDP
 var room_code := ""
@@ -71,6 +88,7 @@ var lobby_cards := {}
 func _ready() -> void:
     S = get_viewport().get_visible_rect().size
     size = S
+    FEET = S.y - 50.0
     Game.music("kombat")
     multiplayer.peer_connected.connect(_on_peer_connected)
     multiplayer.peer_disconnected.connect(_on_peer_disconnected)
@@ -102,6 +120,7 @@ func _new_layer() -> void:
     shield_fx.clear()
     lobby_cards.clear()
     meter_bar = null
+    timer_label = null
 
 
 # ================================================================ MENU
@@ -128,7 +147,7 @@ func _menu() -> void:
     var w := S.x - x - 30
     var items := [
         ["VS CPU", "Choose Bou or Jamai and fight the computer", "#c23866", _cpu_choose],
-        ["2 PLAYERS - ONE PHONE", "Bou on the left, Jamai on the right", "#6c3fa0", _start_local],
+        ["2 PLAYERS - ONE PHONE", "Bou controls on the left, Jamai on the right", "#6c3fa0", _start_local],
         ["CREATE ROOM", "Get a room code for your partner", "#25a065", _host_lobby],
         ["JOIN ROOM", "Enter your partner's room code", "#2878b8", _join_screen],
     ]
@@ -321,8 +340,7 @@ func _on_connected_to_server() -> void:
     state = "lobby"
     Game.sfx("win")
     _lobby_screen()
-    var side := "jamai"
-    req_pick.rpc_id(1, side, Game.outfit_index(side))
+    req_pick.rpc_id(1, "jamai", Game.outfit_index("jamai"))
 
 
 func _on_connection_failed() -> void:
@@ -361,7 +379,6 @@ func _side_taken(side: String, except_id: int) -> bool:
     return false
 
 
-# ---- lobby UI
 func _lobby_screen() -> void:
     state = "lobby"
     _new_layer()
@@ -420,7 +437,7 @@ func _lobby_outfit(side: String, dir: int) -> void:
         return
     var owned: Array = Game.data["owned_" + side]
     owned.sort()
-    var cur := int(lobby["outfits"].get(_my_id(), 0))
+    var cur: int = int(lobby["outfits"].get(_my_id(), 0))
     var idx := owned.find(cur)
     if idx < 0:
         idx = 0
@@ -432,7 +449,7 @@ func _lobby_outfit(side: String, dir: int) -> void:
 
 
 func _lobby_ready() -> void:
-    var cur := bool(lobby["ready"].get(_my_id(), false))
+    var cur: bool = bool(lobby["ready"].get(_my_id(), false))
     if is_host:
         if not cur and _lobby_can_start():
             _net_begin()
@@ -511,16 +528,16 @@ func _refresh_lobby() -> void:
         if owner == -1:
             who.text = "OPEN"
         else:
-            var rd := bool(lobby["ready"].get(owner, false))
+            var rd: bool = bool(lobby["ready"].get(owner, false))
             who.text = ("YOU" if mine else "PARTNER") + ("  - READY" if rd else "")
-        var o := int(lobby["outfits"].get(owner, 0)) if owner != -1 else 0
+        var o: int = int(lobby["outfits"].get(owner, 0)) if owner != -1 else 0
         Game.set_outfit(c["char"], o)
         var on: Label = c["oname"]
         on.text = Game.outfit_name(side, o)
         c["left"].visible = mine
         c["right"].visible = mine
     var rb = layer.get_node_or_null("ReadyBtn")
-    var cur := bool(lobby["ready"].get(me, false))
+    var cur: bool = bool(lobby["ready"].get(me, false))
     if rb:
         if is_host:
             rb.text = "START FIGHT"
@@ -565,6 +582,20 @@ func net_request(pid: String) -> void:
 
 
 @rpc("any_peer", "call_remote", "reliable")
+func net_move(dir: int) -> void:
+    if is_host:
+        move_dir[_other(my_side)] = dir
+
+
+@rpc("authority", "call_remote", "unreliable")
+func net_pos(bx: float, jx: float, bm: int, jm: int) -> void:
+    posx["bou"] = bx
+    posx["jamai"] = jx
+    move_dir["bou"] = bm
+    move_dir["jamai"] = jm
+
+
+@rpc("any_peer", "call_remote", "reliable")
 func net_rematch(swap: bool) -> void:
     if is_host:
         _rematch_host(swap)
@@ -599,18 +630,19 @@ func _begin_match() -> void:
         tw.tween_callback(_start_round)
 
 
-func _home_x(side: String) -> float:
-    return S.x * (0.395 if side == "bou" else 0.605)
+func _start_x(side: String) -> float:
+    return S.x * (0.36 if side == "bou" else 0.64)
 
 
 func _build_arena() -> void:
     state = "between"
     _new_layer()
     Game.add_bg(layer, "landscape_rooftop", S, 0.0, Vector2(0.5, 0.7))
-    var feet := S.y - 56.0
     for side in ["bou", "jamai"]:
-        var f := Game.make_char(side, "idle", 380, int(outfits[side]))
-        f.position = Vector2(_home_x(side), feet)
+        posx[side] = _start_x(side)
+        move_dir[side] = 0
+        var f := Game.make_char(side, "idle", FIGHTER_H, int(outfits[side]))
+        f.position = Vector2(float(posx[side]), FEET)
         if side == "jamai":
             Game.set_flip(f, true)
         layer.add_child(f)
@@ -636,32 +668,108 @@ func _build_arena() -> void:
     meter_bar = Game.bar(layer, Rect2(S.x - 20 - bw * 0.6, 166, bw * 0.6, 16), Color("#ff5c8a"), 0)
     timer_label = Game.clabel(layer, "60", Rect2(S.x * 0.5 - 60, 92, 120, 70), 50, Color.WHITE, 12)
     if mode == "local":
-        _power_grid("bou", Vector2(12, S.y - 196))
-        _power_grid("jamai", Vector2(S.x - 12 - 432, S.y - 118))
+        _controls("bou", Vector2(112, S.y - 104), Vector2(350, S.y - 80), 1.0, 0.82)
+        _controls("jamai", Vector2(S.x - 112, S.y - 104), Vector2(S.x - 350, S.y - 80), -1.0, 0.82)
     else:
-        var gx := 12.0 if my_side == "bou" else S.x - 12 - 432
-        _power_grid(my_side, Vector2(gx, S.y - 118))
-    _basic_controls()
+        _controls(my_side, Vector2(134, S.y - 122), Vector2(S.x - 94, S.y - 94), -1.0)
     _update_bars(true)
 
 
-func _power_grid(side: String, pos: Vector2) -> void:
-    var list: Array = BOU_POWERS if side == "bou" else JAMAI_POWERS
+# ---------------------------------------------------------------- round buttons
+func _round_btn(icon: String, d: float, col: Color, caption: String = "", glyph: String = "") -> Button:
+    var b := Button.new()
+    b.size = Vector2(d, d)
+    b.custom_minimum_size = b.size
+    b.pivot_offset = b.size * 0.5
+    var r := int(d * 0.5)
+    var normal := Game.style(Color(col.r, col.g, col.b, 0.92), r, 4, Color(1, 1, 1, 0.9))
+    normal.shadow_color = Color(0, 0, 0, 0.4)
+    normal.shadow_size = 6
+    var pressed := Game.style(col.darkened(0.25), r, 4, Game.C_GOLD)
+    var dis := Game.style(Color(0.25, 0.23, 0.28, 0.85), r, 3, Color(1, 1, 1, 0.35))
+    b.add_theme_stylebox_override("normal", normal)
+    b.add_theme_stylebox_override("hover", normal)
+    b.add_theme_stylebox_override("pressed", pressed)
+    b.add_theme_stylebox_override("disabled", dis)
+    b.add_theme_stylebox_override("focus", StyleBoxEmpty.new())
+    if icon != "":
+        var pad := d * 0.16
+        var ir := Game.icon_rect(icon, Rect2(pad, pad, d - pad * 2, d - pad * 2))
+        ir.name = "I"
+        b.add_child(ir)
+    if glyph != "":
+        Game.clabel(b, glyph, Rect2(0, 0, d, d), int(d * 0.42), Color.WHITE, 8)
+    var cd := Game.clabel(b, "", Rect2(0, 0, d, d), int(d * 0.3), Color.WHITE, 8)
+    cd.name = "CD"
+    if caption != "":
+        var cap := Game.clabel(b, caption, Rect2(-20, d - 2, d + 40, 22), 14, Color.WHITE, 5)
+        cap.name = "Cap"
+    b.button_down.connect(Game._on_btn_down.bind(b))
+    b.button_up.connect(Game._on_btn_up.bind(b))
+    return b
+
+
+func _controls(side: String, pad_c: Vector2, atk_c: Vector2, arc_dir: float, k: float = 1.0) -> void:
+    var dc := 74.0 * k
+    var col := Color("#3a3150")
+    # move pad (hold)
+    var defs := [["<", Vector2(-dc - 4, 0), -1], [">", Vector2(dc + 4, 0), 1]]
+    for d in defs:
+        var b := _round_btn("", dc, col, "", str(d[0]))
+        b.position = pad_c + (d[1] as Vector2) - Vector2(dc, dc) * 0.5
+        var dir: int = d[2]
+        b.button_down.connect(_set_move.bind(side, dir))
+        b.button_up.connect(_set_move.bind(side, 0))
+        layer.add_child(b)
+    var up := _round_btn("", dc, Color("#2f6f9e"), "", "^")
+    up.position = pad_c + Vector2(0, -dc - 4) - Vector2(dc, dc) * 0.5
+    up.pressed.connect(_on_power.bind(side, "jump"))
+    layer.add_child(up)
+    power_btns[side + ":jump"] = up
+    var dn := _round_btn("", dc, Color("#5c4a2e"), "", "v")
+    dn.position = pad_c + Vector2(0, dc * 0.62) - Vector2(dc, dc) * 0.5
+    dn.pressed.connect(_on_power.bind(side, "guard"))
+    layer.add_child(dn)
+    power_btns[side + ":guard"] = dn
+    var hint := Game.clabel(layer, "MOVE  -  JUMP  -  DEFEND", Rect2(pad_c.x - 120, pad_c.y - dc * 1.62 - 26, 240, 22), 13, Color(1, 1, 1, 0.8), 5)
+    hint.name = "Hint_" + side
+    # basic attack (big)
+    var bpid: String = BASIC[side]
+    var bd := 124.0 * k
+    var basic := _round_btn(str(POWERS[bpid]["icon"]), bd, Color("#c23866") if side == "bou" else Color("#2878b8"), str(POWERS[bpid]["name"]))
+    basic.position = atk_c - Vector2(bd, bd) * 0.5
+    basic.pressed.connect(_on_power.bind(side, bpid))
+    layer.add_child(basic)
+    power_btns[side + ":" + bpid] = basic
+    # 4 specials in an arc around the basic button
+    var list: Array = SPECIALS[side]
+    var sd := 80.0 * k
+    var angles := [180.0, 214.0, 250.0, 286.0]
     for i in range(list.size()):
         var pid: String = list[i]
         var pw: Dictionary = POWERS[pid]
-        var col := Color("#b8304f") if side == "bou" else Color("#2471a3")
+        var a := deg_to_rad(float(angles[i]))
+        var off := Vector2(cos(a), sin(a)) * 150.0 * k
+        if arc_dir > 0.0:
+            off.x = -off.x
+        var c := Color("#8e2340") if side == "bou" else Color("#1d5c86")
         if pw["type"] == "ult":
-            col = Color("#c99a0e")
-        var b := Game.button("", col, Vector2(96, 96), 16)
-        b.position = pos + Vector2(i * 108, 0)
-        b.add_child(Game.icon_rect(str(pw["icon"]), Rect2(8, 8, 80, 80)))
-        var l := Game.llabel(b, "", Rect2(0, 0, 1, 1), 10, Color.WHITE, 0)
-        l.name = "L"
-        b.set_meta("title", str(pw["name"]))
+            c = Color("#b8860b")
+        var b := _round_btn(str(pw["icon"]), sd, c, str(pw["name"]))
+        b.position = atk_c + off - Vector2(sd, sd) * 0.5
         b.pressed.connect(_on_power.bind(side, pid))
         layer.add_child(b)
         power_btns[side + ":" + pid] = b
+
+
+func _set_move(side: String, dir: int) -> void:
+    if mode == "online" and side == my_side and not is_host:
+        net_move.rpc_id(1, dir)
+        move_dir[side] = dir
+        return
+    if mode == "cpu" and side != my_side:
+        return
+    move_dir[side] = dir
 
 
 func _start_round() -> void:
@@ -679,13 +787,16 @@ func _apply_round_start(n: int) -> void:
     cds.clear()
     stun = {"bou": 0.0, "jamai": 0.0}
     shield_t = {"bou": 0.0, "jamai": 0.0}
+    air_t = {"bou": 0.0, "jamai": 0.0}
     round_time = ROUND_TIME
     cpu_t = 1.2
     for side in fighters.keys():
         var f: Node2D = fighters[side]
         Game.set_pose(f, "idle")
         f.rotation = 0.0
-        f.position.x = _home_x(side)
+        posx[side] = _start_x(side)
+        move_dir[side] = 0
+        f.position = Vector2(float(posx[side]), FEET)
         _remove_shield(side)
     _update_bars(true)
     state = "between"
@@ -703,7 +814,7 @@ func _fight_now() -> void:
     Game.shake(layer, 10, 0.25)
 
 
-# ================================================================ POWERS
+# ================================================================ ACTIONS
 func _on_power(side: String, pid: String) -> void:
     if state != "fight":
         return
@@ -729,6 +840,8 @@ func _can_use(side: String, pid: String) -> bool:
         return false
     if pw["type"] == "ult" and meter < 100.0:
         return false
+    if pw["type"] == "jump" and float(air_t[side]) > 0.0:
+        return false
     return true
 
 
@@ -747,7 +860,8 @@ func _resolve(side: String, pid: String) -> Dictionary:
     if state != "fight" or not POWERS.has(pid):
         return {}
     var pw: Dictionary = POWERS[pid]
-    if str(pw["side"]) != side or not _can_use(side, pid):
+    var owner: String = pw["side"]
+    if (owner != "any" and owner != side) or not _can_use(side, pid):
         return {}
     var kind: String = pw["type"]
     var foe := _other(side)
@@ -755,41 +869,45 @@ func _resolve(side: String, pid: String) -> Dictionary:
         meter = 0.0
     cds[side + ":" + pid] = float(pw["cd"])
     var q_list: Array = QUOTES[pid]
-    var res := {"side": side, "pid": pid, "dmg": 0, "heal": 0, "outcome": "hit", "q": randi() % q_list.size(), "stun": 0.0, "dur": 0.0}
-    var dmg: float = float(pw.get("dmg", 0.0))
-    if dmg > 0.0:
-        if float(shield_t[foe]) > 0.0 and kind != "ult":
-            if kind == "tornado":
-                shield_t[foe] = 0.0
-                dmg *= 0.5
-                res["outcome"] = "shield_break"
-            else:
-                dmg = 0.0
-                res["outcome"] = "blocked"
-                if foe == "jamai":
-                    meter = minf(100.0, meter + 22.0)
-        if dmg > 0.0:
-            dmg *= randf_range(0.9, 1.15)
-            hp[foe] = maxf(0.0, float(hp[foe]) - dmg)
-            if pw.has("stun"):
-                stun[foe] = float(pw["stun"])
-                res["stun"] = float(pw["stun"])
-            if side == "jamai":
-                meter = minf(100.0, meter + dmg * 1.8 + 6.0)
-            else:
-                meter = minf(100.0, meter + dmg * 1.4)
-            stats[side]["dmg"] = float(stats[side]["dmg"]) + dmg
-    else:
-        res["outcome"] = "self"
-    if kind == "shield":
-        shield_t[side] = float(pw["dur"])
-        res["dur"] = float(pw["dur"])
+    var res := {"side": side, "pid": pid, "dmg": 0, "heal": 0, "outcome": "self", "q": randi() % q_list.size(), "stun": 0.0, "dur": float(pw.get("dur", 0.0))}
+    match kind:
+        "jump":
+            air_t[side] = float(pw["dur"])
+        "guard":
+            shield_t[side] = maxf(float(shield_t[side]), float(pw["dur"]))
+        "shield":
+            shield_t[side] = float(pw["dur"])
+        _:
+            var dmg: float = float(pw.get("dmg", 0.0))
+            if dmg > 0.0:
+                res["outcome"] = "hit"
+                if float(air_t[foe]) > 0.0 and kind != "ult" and kind != "tornado":
+                    dmg = 0.0
+                    res["outcome"] = "dodged"
+                elif float(shield_t[foe]) > 0.0 and kind != "ult":
+                    if kind == "tornado":
+                        shield_t[foe] = 0.0
+                        dmg *= 0.5
+                        res["outcome"] = "shield_break"
+                    else:
+                        dmg = 0.0
+                        res["outcome"] = "blocked"
+                        if foe == "jamai":
+                            meter = minf(100.0, meter + 10.0)
+                if dmg > 0.0:
+                    dmg *= randf_range(0.9, 1.15)
+                    hp[foe] = maxf(0.0, float(hp[foe]) - dmg)
+                    if pw.has("stun"):
+                        stun[foe] = float(pw["stun"])
+                        res["stun"] = float(pw["stun"])
+                    meter = minf(100.0, meter + (dmg * 2.2 + 4.0 if side == "jamai" else dmg * 1.3))
+                    stats[side]["dmg"] = float(stats[side]["dmg"]) + dmg
+                res["dmg"] = int(round(dmg))
     if pw.has("heal"):
         var h := float(pw["heal"])
         hp[side] = minf(100.0, float(hp[side]) + h)
         res["heal"] = int(h)
     stats[side]["used"] = int(stats[side]["used"]) + 1
-    res["dmg"] = int(round(dmg))
     res["hp_b"] = hp["bou"]
     res["hp_j"] = hp["jamai"]
     res["m"] = meter
@@ -801,6 +919,7 @@ func _check_ko() -> void:
         return
     if float(hp["bou"]) <= 0.0 or float(hp["jamai"]) <= 0.0:
         state = "ko"
+        move_dir = {"bou": 0, "jamai": 0}
         var winner := "bou" if float(hp["jamai"]) <= 0.0 else "jamai"
         var tw := create_tween()
         tw.tween_interval(1.0)
@@ -818,6 +937,7 @@ func _round_over(winner: String) -> void:
 
 func _apply_round_end(winner: String, wb: int, wj: int) -> void:
     state = "between"
+    move_dir = {"bou": 0, "jamai": 0}
     wins = {"bou": wb, "jamai": wj}
     _update_bars(false)
     var msg := "DRAW!"
@@ -850,8 +970,10 @@ func _show(res: Dictionary) -> void:
     if mode == "online" and not is_host:
         if float(res["stun"]) > 0.0:
             stun[foe] = float(res["stun"])
-        if kind == "shield":
+        if kind == "shield" or kind == "guard":
             shield_t[side] = float(res["dur"])
+        if kind == "jump":
+            air_t[side] = float(res["dur"])
         if res["outcome"] == "shield_break":
             shield_t[foe] = 0.0
         cds[side + ":" + pid] = float(pw["cd"])
@@ -861,13 +983,19 @@ func _show(res: Dictionary) -> void:
     var tgt: Node2D = fighters[foe]
     var q_list: Array = QUOTES[pid]
     var quote: String = q_list[int(res["q"]) % q_list.size()]
-    quotes_used.append(side.to_upper() + ": \"" + quote + "\"")
-    Game.bubble(layer, quote, Game.char_head(att) + Vector2(0, -50), Color("#ffe3ec") if side == "bou" else Color("#e3f2ff"), 1.2, 240)
+    if quote != "" and (kind != "basic" or randf() < 0.35):
+        quotes_used.append(side.to_upper() + ": \"" + quote + "\"")
+        Game.bubble(layer, quote, Game.char_head(att) + Vector2(0, -50), Color("#ffe3ec") if side == "bou" else Color("#e3f2ff"), 1.0, 220)
     var dir := 1.0 if side == "bou" else -1.0
-    var from := Game.char_center(att) + Vector2(dir * 70.0, -50)
+    var from := Game.char_center(att) + Vector2(dir * 60.0, -40)
     var to := Game.char_center(tgt)
-    var delay := 0.3
+    var delay := 0.28
     match kind:
+        "basic":
+            Game.pose_then(att, "attack", 0.3)
+            Game.sfx("whoosh", 1.3)
+            Game.throw_prop(layer, str(pw["icon"]), from, to, 0.22, 78, 1.2 if pid == "sandal" else 0.0)
+            delay = 0.22
         "proj":
             Game.pose_then(att, "attack", 0.5)
             Game.sfx("whoosh")
@@ -885,12 +1013,24 @@ func _show(res: Dictionary) -> void:
         "ult":
             Game.pose_then(att, "win", 0.8)
             Game.sfx("power")
-            _ult_fx(side, from, to)
+            _ult_fx(from, to)
             delay = 0.55
         "shield":
             Game.pose_then(att, "block", float(res["dur"]))
             Game.sfx("power", 1.2)
             _shield_fx(side, float(res["dur"]))
+            delay = -1.0
+        "guard":
+            Game.pose_then(att, "block", float(res["dur"]))
+            Game.sfx("boing", 1.3)
+            delay = -1.0
+        "jump":
+            Game.pose_then(att, "jump", float(res["dur"]))
+            Game.sfx("boing", 1.2)
+            var spr: Sprite2D = att.get_node("S")
+            var tw := spr.create_tween()
+            tw.tween_property(spr, "position:y", -150.0, float(res["dur"]) * 0.45).set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_OUT)
+            tw.tween_property(spr, "position:y", 0.0, float(res["dur"]) * 0.55).set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_IN)
             delay = -1.0
         "heal":
             Game.pose_then(att, "talk", 0.8)
@@ -900,9 +1040,9 @@ func _show(res: Dictionary) -> void:
             Game.burst(layer, Game.char_center(att), Color(1, 0.7, 0.85), 10, "ui_heart")
             delay = -1.0
     if delay >= 0.0:
-        var tw := create_tween()
-        tw.tween_interval(delay)
-        tw.tween_callback(_impact.bind(res))
+        var tw2 := create_tween()
+        tw2.tween_interval(delay)
+        tw2.tween_callback(_impact.bind(res))
     else:
         _update_bars(false)
 
@@ -917,23 +1057,24 @@ func _impact(res: Dictionary) -> void:
     var outcome: String = res["outcome"]
     if outcome == "blocked":
         Game.sfx("boing")
-        Game.float_text(layer, "BLOCKED!", c + Vector2(0, -170), Color("#7fdbff"), 44)
+        Game.float_text(layer, "BLOCKED!", c + Vector2(0, -170), Color("#7fdbff"), 40)
+    elif outcome == "dodged":
+        Game.sfx("miss")
+        Game.float_text(layer, "DODGED!", c + Vector2(0, -190), Color.WHITE, 40)
     elif int(res["dmg"]) > 0:
-        Game.pose_then(tgt, "hit", 0.5 + float(res["stun"]))
+        Game.pose_then(tgt, "hit", 0.4 + float(res["stun"]))
         Game.sfx("hit")
-        Game.vibrate(40)
-        Game.burst(layer, c, Color(1, 1, 0.6), 12)
-        Game.float_text(layer, "-%d" % int(res["dmg"]), c + Vector2(0, -170), Color("#ff6b6b"), 50)
+        Game.vibrate(35)
+        Game.burst(layer, c, Color(1, 1, 0.6), 8 if res["pid"] == "sandal" or res["pid"] == "love" else 12)
+        Game.float_text(layer, "-%d" % int(res["dmg"]), c + Vector2(0, -170), Color("#ff6b6b"), 44)
         if outcome == "shield_break":
             _remove_shield(foe)
             Game.float_text(layer, "SHIELD BROKEN!", c + Vector2(0, -230), Game.C_GOLD, 34)
         if float(res["stun"]) > 0.0:
             Game.float_text(layer, "STUNNED!" if res["pid"] == "bat" else "DISTRACTED!", c + Vector2(0, -230), Game.C_GOLD, 32)
-        var kdir := 1.0 if foe == "jamai" else -1.0
-        var kb := tgt.create_tween()
-        kb.tween_property(tgt, "position:x", _home_x(foe) + kdir * 40.0, 0.08)
-        kb.tween_property(tgt, "position:x", _home_x(foe), 0.3)
-        Game.shake(layer, 9 if int(res["dmg"]) < 20 else 20, 0.3)
+        Game.shake(tgt.get_node("S"), 10.0 if int(res["dmg"]) < 15 else 18.0, 0.25)
+        if int(res["dmg"]) >= 15:
+            Game.shake(layer, 14, 0.3)
     if int(res["heal"]) > 0 and res["pid"] == "sorry":
         Game.float_text(layer, "+%d HP" % int(res["heal"]), Game.char_head(fighters[side]), Color("#7dff8a"), 36)
     _update_bars(false)
@@ -975,7 +1116,7 @@ func _lightning(from: Vector2, to: Vector2) -> void:
     tw.tween_callback(l.queue_free)
 
 
-func _ult_fx(side: String, from: Vector2, to: Vector2) -> void:
+func _ult_fx(from: Vector2, to: Vector2) -> void:
     var flash := ColorRect.new()
     flash.size = S
     flash.color = Color(1, 0.5, 0.8, 0.45)
@@ -1007,10 +1148,10 @@ func _shield_fx(side: String, dur: float) -> void:
     var f: Node2D = fighters[side]
     var s := Sprite2D.new()
     s.texture = Game.tex("pw_bshield" if side == "bou" else "pw_jshield")
-    s.scale = Vector2(0.55, 0.55)
+    s.scale = Vector2(0.5, 0.5)
     var dir := 1.0 if side == "bou" else -1.0
-    s.position = Game.char_center(f) + Vector2(dir * 110.0, 0)
-    layer.add_child(s)
+    s.position = Vector2(dir * 100.0, -FIGHTER_H * 0.5)
+    f.add_child(s)
     shield_fx[side] = s
     var tw := s.create_tween().set_loops(maxi(1, int(dur / 0.5)))
     tw.tween_property(s, "modulate:a", 0.6, 0.25)
@@ -1053,14 +1194,17 @@ func _process(delta: float) -> void:
             cds[k] = maxf(0.0, float(cds[k]) - delta)
         for side in ["bou", "jamai"]:
             stun[side] = maxf(0.0, float(stun[side]) - delta)
+            air_t[side] = maxf(0.0, float(air_t[side]) - delta)
             if float(shield_t[side]) > 0.0:
                 shield_t[side] = maxf(0.0, float(shield_t[side]) - delta)
                 if float(shield_t[side]) <= 0.0:
                     _remove_shield(side)
+        _move_fighters(delta)
         if meter_bar:
             meter_bar.value = meter
         if (mode != "online" or is_host) and round_time <= 0.0:
             state = "ko"
+            move_dir = {"bou": 0, "jamai": 0}
             var winner := ""
             if float(hp["bou"]) > float(hp["jamai"]):
                 winner = "bou"
@@ -1075,6 +1219,33 @@ func _process(delta: float) -> void:
     _refresh_buttons()
 
 
+func _move_fighters(delta: float) -> void:
+    var authoritative := mode != "online" or is_host
+    if authoritative:
+        for side in ["bou", "jamai"]:
+            var d := int(move_dir[side])
+            if d != 0 and float(stun[side]) <= 0.0:
+                posx[side] = float(posx[side]) + d * MOVE_SPEED * delta
+        posx["bou"] = clampf(float(posx["bou"]), S.x * 0.1, float(posx["jamai"]) - MIN_GAP)
+        posx["jamai"] = clampf(float(posx["jamai"]), float(posx["bou"]) + MIN_GAP, S.x * 0.9)
+        if mode == "online":
+            pos_sync_t -= delta
+            if pos_sync_t <= 0.0:
+                pos_sync_t = 0.066
+                net_pos.rpc(float(posx["bou"]), float(posx["jamai"]), int(move_dir["bou"]), int(move_dir["jamai"]))
+    for side in ["bou", "jamai"]:
+        if not fighters.has(side):
+            continue
+        var f: Node2D = fighters[side]
+        f.position.x = lerpf(f.position.x, float(posx[side]), 0.5 if authoritative else 0.25)
+        var moving := int(move_dir[side]) != 0
+        var pose: String = str(f.get_meta("pose", "idle"))
+        if moving and pose == "idle":
+            Game.set_pose(f, "run")
+        elif not moving and pose == "run":
+            Game.set_pose(f, "idle")
+
+
 func _refresh_buttons() -> void:
     for key in power_btns.keys():
         var b: Button = power_btns[key]
@@ -1083,47 +1254,70 @@ func _refresh_buttons() -> void:
         var parts: PackedStringArray = str(key).split(":")
         var side: String = parts[0]
         var pid: String = parts[1]
-        var l: Label = b.get_node("L")
+        var cdl: Label = b.get_node("CD")
         var cd: float = float(cds.get(key, 0.0))
-        b.disabled = not (state == "fight" and _can_use(side, pid))
-        if cd > 0.0:
-            l.text = "%.1fs" % cd
+        var ok := state == "fight" and _can_use(side, pid)
+        b.disabled = not ok
+        var icon = b.get_node_or_null("I")
+        if icon:
+            icon.modulate = Color(1, 1, 1, 1) if ok else Color(0.55, 0.55, 0.6, 0.8)
+        if cd > 0.3:
+            cdl.text = "%d" % int(ceil(cd))
         elif POWERS[pid]["type"] == "ult" and meter < 100.0:
-            l.text = "SORRY\n%d%%" % int(meter)
+            cdl.text = "%d%%" % int(meter)
         elif float(stun[side]) > 0.0:
-            l.text = "STUNNED!"
+            cdl.text = "!"
         else:
-            l.text = str(b.get_meta("title"))
+            cdl.text = ""
 
 
 func _cpu(delta: float) -> void:
     var side := _other(my_side)
+    var me := my_side
+    cpu_move_t -= delta
+    if cpu_move_t <= 0.0:
+        cpu_move_t = randf_range(0.3, 0.8)
+        var dist := absf(float(posx["jamai"]) - float(posx["bou"]))
+        var toward := 1 if side == "bou" else -1
+        var r := randf()
+        if dist > 520.0 and r < 0.7:
+            move_dir[side] = toward
+        elif dist < 260.0 and r < 0.5:
+            move_dir[side] = -toward
+        elif r < 0.3:
+            move_dir[side] = [toward, -toward].pick_random()
+        else:
+            move_dir[side] = 0
     cpu_t -= delta
     if cpu_t > 0.0:
         return
-    cpu_t = randf_range(0.8, 1.5)
-    var list: Array = BOU_POWERS if side == "bou" else JAMAI_POWERS
+    cpu_t = randf_range(0.55, 1.1)
+    var list: Array = SPECIALS[side]
     var avail := []
     for pid in list:
         if _can_use(side, pid):
             avail.append(pid)
-    if avail.is_empty():
-        return
-    var choice: String = avail.pick_random()
+    var choice: String = BASIC[side]
+    var r2 := randf()
     if avail.has("sorry"):
         choice = "sorry"
     elif avail.has("cha") and float(hp[side]) < 55.0:
         choice = "cha"
-    elif (avail.has("bshield") or avail.has("jshield")) and randf() < 0.25:
-        choice = "bshield" if side == "bou" else "jshield"
-    elif avail.has("jharu") and float(shield_t[my_side]) > 0.0:
+    elif avail.has("jharu") and float(shield_t[me]) > 0.0:
         choice = "jharu"
+    elif r2 < 0.12 and _can_use(side, "jump"):
+        choice = "jump"
+    elif r2 < 0.22 and _can_use(side, "guard"):
+        choice = "guard"
+    elif r2 < 0.55 and not avail.is_empty():
+        choice = str(avail.pick_random())
     _do(side, choice)
 
 
 # ================================================================ SUMMARY
 func _summary() -> void:
     state = "summary"
+    move_dir = {"bou": 0, "jamai": 0}
     var wb := int(wins["bou"])
     var wj := int(wins["jamai"])
     var winner := "bou" if wb > wj else ("jamai" if wj > wb else "")
@@ -1132,9 +1326,6 @@ func _summary() -> void:
         title = winner.to_upper() + " WINS THE MATCH!"
         var f: Node2D = fighters[winner]
         Game.set_pose(f, "win")
-        var jump := f.create_tween().set_loops(4)
-        jump.tween_property(f, "position:y", f.position.y - 40, 0.18)
-        jump.tween_property(f, "position:y", f.position.y, 0.18)
     var lines := [
         "Rounds: BOU %d - %d JAMAI" % [wb, wj],
         "Damage: BOU %d  |  JAMAI %d" % [int(stats["bou"]["dmg"]), int(stats["jamai"]["dmg"])],
@@ -1215,14 +1406,19 @@ func ci_poke() -> void:
     _start_cpu("bou")
     _apply_round_start(1)
     state = "fight"
-    for pid in BOU_POWERS:
+    _set_move("bou", 1)
+    _move_fighters(0.5)
+    _set_move("bou", 0)
+    for pid in ["sandal", "jump", "guard", "juta", "jharu", "bshield", "bat"]:
         cds.clear()
         stun["bou"] = 0.0
+        air_t["bou"] = 0.0
         _do("bou", pid)
     meter = 100.0
-    for pid in JAMAI_POWERS:
+    for pid in ["love", "jump", "guard", "flower", "jshield", "cha", "sorry"]:
         cds.clear()
         stun["jamai"] = 0.0
+        air_t["jamai"] = 0.0
         _do("jamai", pid)
     _cpu(5.0)
     _refresh_buttons()
@@ -1236,25 +1432,3 @@ func ci_poke() -> void:
     lobby = {"picks": {1: "bou"}, "outfits": {1: 0}, "ready": {1: false}}
     _lobby_screen()
     _join_screen()
-
-func _basic_controls() -> void:
-    var l:=Game.button("<",Color(0.12,0.12,0.17,.86),Vector2(70,70),32);l.position=Vector2(S.x*.5-240,S.y-82);l.pressed.connect(_move_basic.bind(-1));layer.add_child(l)
-    var r:=Game.button(">",Color(0.12,0.12,0.17,.86),Vector2(70,70),32);r.position=Vector2(S.x*.5-162,S.y-82);r.pressed.connect(_move_basic.bind(1));layer.add_child(r)
-    var u:=Game.button("UP",Color(0.18,0.18,0.25,.86),Vector2(70,48),17);u.position=Vector2(S.x*.5-76,S.y-106);u.pressed.connect(_jump_basic);layer.add_child(u)
-    var d:=Game.button("DEF",Color(0.18,0.18,0.25,.86),Vector2(70,48),15);d.position=Vector2(S.x*.5-76,S.y-54);d.pressed.connect(_def_basic);layer.add_child(d)
-    var nm:="JUTA" if my_side=="bou" else "LOVE";var a:=Game.button(nm,Color("#c23866") if my_side=="bou" else Color("#2878b8"),Vector2(88,88),20);a.position=Vector2(S.x*.5+8,S.y-100);a.pressed.connect(_basic_attack);layer.add_child(a)
-func _move_basic(dir:int)->void:
-    if state!="fight":return
-    var f:Node2D=fighters[my_side];f.position.x=clampf(f.position.x+dir*70,S.x*.2,S.x*.8);Game.sfx("whoosh")
-func _jump_basic()->void:
-    if state!="fight":return
-    var f:Node2D=fighters[my_side];var y:=f.position.y;Game.pose_then(f,"jump",.45);var tw=f.create_tween();tw.tween_property(f,"position:y",y-105,.2);tw.tween_property(f,"position:y",y,.25);Game.sfx("boing")
-func _def_basic()->void:
-    if state!="fight":return
-    shield_t[my_side]=.8;Game.pose_then(fighters[my_side],"block",.8);Game.sfx("boing")
-func _basic_attack()->void:
-    if state!="fight":return
-    var foe:=_other(my_side);var att:Node2D=fighters[my_side];var tgt:Node2D=fighters[foe];Game.pose_then(att,"attack",.3);var icon:="pw_juta" if my_side=="bou" else "pw_flower";Game.throw_prop(layer,icon,Game.char_center(att),Game.char_center(tgt),.22,85,.4);var tw=create_tween();tw.tween_interval(.22);tw.tween_callback(_basic_impact.bind(foe))
-func _basic_impact(foe:String)->void:
-    if float(shield_t[foe])>0:Game.float_text(layer,"BLOCK!",Game.char_head(fighters[foe]),Color("#7fb3ff"),28);return
-    hp[foe]=maxf(0,float(hp[foe])-4);Game.pose_then(fighters[foe],"hit",.3);Game.sfx("hit");_update_bars(false);_check_ko()
