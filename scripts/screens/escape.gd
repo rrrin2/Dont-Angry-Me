@@ -23,7 +23,7 @@ var lane_pos := 1.0
 var air_t := 0.0
 var slide_t := 0.0
 var hit_t := 0.0
-var speed := 22.0
+var speed := 15.0
 var scroll := 0.0
 var meters := 0.0
 var coins := 0
@@ -59,7 +59,7 @@ func _ready() -> void:
     PY = S.y - 34.0
     H0 = PY - VP.y
     var fy := (PY - VP.y) / (road_rect.position.y + road_rect.size.y - VP.y)
-    LANE_W = 0.45 * road_rect.size.x * fy
+    LANE_W = 0.27 * road_rect.size.x * fy
     bou_x = VP.x
     Game.music("run")
     Game.top_bar(self, "ESCAPE FROM BOU", S)
@@ -87,7 +87,7 @@ func _show_ready() -> void:
     p.mouse_filter = Control.MOUSE_FILTER_STOP
     add_child(p)
     Game.clabel(p, "RUN, JAMAI, RUN!", Rect2(0, 12, 700, 56), 42, Game.C_GOLD)
-    Game.clabel(p, "SWIPE LEFT / RIGHT  -  change lane\nSWIPE UP  -  jump barriers, potholes, dogs\nSWIPE DOWN  -  slide under laundry lines\nCNG, bus and rickshaw block the lane - switch lanes!\n3 mistakes and Bou catches you.", Rect2(24, 70, 652, 180), 21)
+    Game.clabel(p, "SWIPE or TAP LEFT / RIGHT  -  change lane\nSWIPE UP  -  jump barriers, potholes, dogs\nSWIPE DOWN  -  slide under laundry lines\nCNG, bus and rickshaw block the lane - switch lanes!\n3 mistakes and Bou catches you.", Rect2(24, 70, 652, 180), 21)
     var b := Game.button("START RUNNING", Color("#27ae60"), Vector2(330, 74), 28)
     b.position = Vector2(185, 262)
     b.pressed.connect(_begin)
@@ -104,7 +104,7 @@ func _begin() -> void:
     air_t = 0.0
     slide_t = 0.0
     hit_t = 0.0
-    speed = 22.0
+    speed = 15.0
     scroll = 0.0
     meters = 0.0
     coins = 0
@@ -175,6 +175,13 @@ func _gui_input(event) -> void:
             pressing = true
             swiped = false
         else:
+            if pressing and not swiped and press_pos.y > 80:
+                if press_pos.x < S.x * 0.33:
+                    _move(-1)
+                elif press_pos.x > S.x * 0.67:
+                    _move(1)
+                else:
+                    _jump()
             pressing = false
         return
     if event is InputEventMouseMotion and pressing and not swiped:
@@ -211,7 +218,7 @@ func _process(delta: float) -> void:
 
 func _update(delta: float) -> void:
     var spd := speed * (1.4 if boost_t > 0.0 else 1.0)
-    speed = minf(48.0, speed + delta * 0.32)
+    speed = minf(32.0, speed + delta * 0.16)
     scroll += spd * delta
     meters += spd * delta * 0.5
     hud_dist.text = "%d m" % int(meters)
@@ -239,7 +246,7 @@ func _update(delta: float) -> void:
     next_row -= spd * delta
     if next_row <= 0.0:
         _spawn_row()
-        next_row = randf_range(16.0, 24.0) * clampf(30.0 / speed, 0.75, 1.2)
+        next_row = randf_range(26.0, 34.0)
     var keep := []
     for o in objs:
         var z_before: float = o["z"]
@@ -271,7 +278,7 @@ func _spawn_row() -> void:
     if r < 0.28:
         var free_lane := randi_range(0, 2)
         for l in range(3):
-            if l != free_lane and randf() < 0.85:
+            if l != free_lane and randf() < 0.45:
                 var v: String = vehicles.pick_random()
                 _add("vehicle", l, z + randf_range(0, 4), {"art": v, "vz": 8.0 if v == "ob_bus" and randf() < 0.5 else 0.0})
         for k in range(5):

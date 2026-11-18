@@ -54,6 +54,7 @@ var flyer: Sprite2D
 var rings := []
 var ring_gap := 0.0
 var passed := 0
+var spawned := 0
 var invuln := 0.0
 var fall_t := 0.0
 var bou_goal: Node2D
@@ -152,6 +153,7 @@ func _start(g: String) -> void:
             fly_y = S.y * 0.45
             fly_v = 0.0
             passed = 0
+            spawned = 0
             invuln = 0.0
             fall_t = 0.0
             ring_gap = 420.0
@@ -193,7 +195,7 @@ func _start(g: String) -> void:
     if g == "hit":
         help = "Tap Jamai when he pops up! Sunglasses Jamai = +3. Tap Bou = -3!"
     elif g == "flappy":
-        help = "Tap anywhere to flap. Fly through the centre of every golden ring!"
+        help = "Tap to flap and fly to Bou! Rings are bonus points. Just don't hit the rooftops!"
     else:
         help = "Drag Jamai left and right. Catch cha (+1) and coins (+3). Juta and jharu cost a life!"
     var info := Game.clabel(self, help, Rect2(S.x * 0.12, S.y - 60, S.x * 0.76, 50), 22, Color(1, 0.95, 0.85), 7)
@@ -223,10 +225,10 @@ func _process(delta: float) -> void:
         _fall_update(delta)
     if hud and state != "menu":
         if game == "flappy":
-            hud.text = "Rings %d / %d" % [passed, RINGS_TO_BOU]
+            hud.text = "Rings collected: %d" % passed
             hud2.text = "Lives %d" % lives
             if progress:
-                progress.value = 100.0 * passed / RINGS_TO_BOU
+                progress.value = 100.0 * spawned / RINGS_TO_BOU
         else:
             hud.text = "Score %d" % score + ("    COMBO x%d" % combo if combo > 2 else "")
             hud2.text = "%ds" % int(ceil(maxf(time_left, 0.0))) + ("    Lives %d" % lives if game == "cha" else "")
@@ -337,9 +339,9 @@ func _bou_call(text: String, angry: bool) -> void:
 
 
 func _flappy_update(delta: float) -> void:
-    var spd := 290.0 + passed * 8.0
+    var spd := 220.0 + spawned * 3.0
     fl_scroll += spd * delta
-    fly_v += 1450.0 * delta
+    fly_v += 900.0 * delta
     fly_y += fly_v * delta
     invuln = maxf(0.0, invuln - delta)
     var fx := S.x * 0.24
@@ -353,20 +355,25 @@ func _flappy_update(delta: float) -> void:
     flyer.position = Vector2(fx, fly_y)
     flyer.rotation = clampf(fly_v / 2600.0, -0.3, 0.4)
     flyer.modulate.a = 0.5 if invuln > 0.0 and int(invuln * 10) % 2 == 0 else 1.0
-    if invuln <= 0.0 and (fly_y < 110.0 or fly_y > S.y - 40.0):
+    if invuln <= 0.0 and fly_y > S.y - 40.0:
         _flap_fail()
         return
     fly_y = clampf(fly_y, 100.0, S.y - 30.0)
+    if fly_y <= 100.0:
+        fly_v = maxf(fly_v, 0.0)
     if bou_goal != null:
         bou_goal.position.x = maxf(bou_goal.position.x - spd * delta, S.x * 0.72)
         if bou_goal.position.x <= S.x * 0.72 + 1.0:
             _flappy_arrive()
         return
     ring_gap -= spd * delta
-    var total := passed + rings.size()
+    var total := spawned
     if ring_gap <= 0.0 and total < RINGS_TO_BOU:
-        ring_gap = maxf(360.0, 520.0 - passed * 9.0)
+        ring_gap = maxf(430.0, 560.0 - spawned * 6.0)
         rings.append({"x": S.x + 120.0, "y": randf_range(220.0, S.y - 160.0), "tex": "fl_ring%d" % randi_range(1, 3), "done": false})
+        spawned += 1
+        if spawned % 4 == 0 and spawned < RINGS_TO_BOU:
+            _bou_call(str(BOU_CHEER.pick_random()), false)
     if total >= RINGS_TO_BOU and rings.is_empty():
         bou_goal = Game.make_char("bou", "win", 300)
         bou_goal.position = Vector2(S.x + 200, S.y - 30)
@@ -378,16 +385,13 @@ func _flappy_update(delta: float) -> void:
         r["x"] = float(r["x"]) - spd * delta
         if not r["done"] and float(r["x"]) <= fx:
             r["done"] = true
-            if absf(fly_y - float(r["y"])) < 70.0 or invuln > 0.0:
+            if absf(fly_y - float(r["y"])) < 95.0 or invuln > 0.0:
                 passed += 1
                 score = passed
                 Game.sfx("coin", 1.2)
                 Game.burst(self, Vector2(fx, float(r["y"])), Color(1, 0.9, 0.4), 8)
-                if passed % 3 == 0 and passed < RINGS_TO_BOU:
-                    _bou_call(str(BOU_CHEER.pick_random()), false)
             else:
-                _flap_fail()
-                return
+                Game.float_text(self, "Missed a ring - no problem!", Vector2(fx + 60, fly_y - 90), Color(0.9, 0.9, 1), 22)
         if float(r["x"]) > -150.0:
             keep.append(r)
     rings = keep
@@ -534,7 +538,7 @@ func _gui_input(event) -> void:
     if game == "hit":
         _hit_tap(event.position)
     elif game == "flappy":
-        fly_v = -560.0
+        fly_v = -420.0
         Game.sfx("flap")
 
 
